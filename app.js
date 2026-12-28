@@ -338,14 +338,14 @@ function gate(root) {
   for (const g of root.querySelectorAll('.acts')) { const n = [...g.children].filter(x => !x.hidden).length; g.hidden = !n; if (n) g.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`; }
 }
 // شو أجا وشو ما أجا: للعرض بس، والتسكير على مجموع الإذن
-const MK = { done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', part: '<path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/><circle cx="12" cy="12" r="8"/>', wait: '<circle cx="12" cy="12" r="8"/>', gone: '<path d="M5 12h13M13 7l5 5-5 5"/>' };
+const MK = { done: '<path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/>', part: '<path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/><circle cx="12" cy="12" r="8"/>', wait: '<circle cx="12" cy="12" r="8"/>', gone: '<path d="M5 12h13M13 7l5 5-5 5"/>' };
 const got = c => c.a || c.k, cst = (p, c) => p.st === 'done' && c.st === 'part' ? 'done' : c.st, lastD = c => c.x.r.map(r => r.d).filter(Boolean).sort().at(-1) || '';
 const came = p => p.c.filter(c => cst(p, c) === 'done').length, cameT = p => { const n = p.c.filter(c => c.st !== 'gone').length; return n ? `وصل ${N(came(p))} من ${n === 2 ? 'لونين' : n === 1 ? 'لون واحد' : `${N(n)} ${n < 11 ? 'ألوان' : 'لون'}`}` : 'طلع كله'; };
 const mark = s => `<svg class="mk ${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MK[s]}</svg>`;
 const stT = (p, c) => { const s = cst(p, c); return s === 'done' ? `وصل <b>${N(got(c))}</b>${lastD(c) ? ` · ${near(lastD(c))}` : ''}` : s === 'part' ? `وصل منه ${N(got(c))} · <b>باقي ${N(c.rem)}</b>` : s === 'gone' ? 'طلع بلا صبغ' : `لسا ما وصل · <b>${N(c.need)}</b>`; };
 const rowsC = p => `<span class="cols2">${p.c.map(c => `<span class="${cst(p, c)}">${mark(cst(p, c))}<i class="sw" style="--k:${swatch(c.x.n)}"></i><span class="cn2">${esc(c.x.n || 'بلا اسم')}</span><span class="cs">${stT(p, c)}</span></span>`).join('')}</span>`;
 const card = (p, _, l) => cardOf(p, l !== undefined && ui.view === 'dye' && p.c.length);
-const cardOf = (p, full) => `<button class="f pm" data-a="perm" data-id="${p.m.id}"><span class="r"><span class="nm">${dn(p)}${p.m.note || p.y?.note || p.c.some(c => c.x.r.some(r => r.note)) ? NI : ''}</span><span class="kg">${p.st === 'done' ? `<small>وصل</small> ${N(p.k)}` : `${N(p.rem)}<small>${p.st === 'wait' ? 'كيلو' : 'باقي'}</small>`}</span></span>${full ? rowsC(p) : ''}<span class="ft"><span class="keys"><span>${esc(fn(p.m.f))}</span><span>${esc(hn(dh(p)))}</span>${p.st === 'wait' ? '<span>ناطر تشكيل</span>' : ''}${p.fix ? `<span><b>${KG(p.fix)} بالتصليح</b></span>` : ''}${full ? `<span><b>${cameT(p)}</b></span>` : ''}${p.st === 'done' ? (l => l.pct === null ? '' : `<span class="${LC(l.z).trim()}">${l.z < 0 ? 'زيادة' : 'هالك'} <b>${lossP(l)}</b></span>`)(loss(p)) : ''}${p.left && p.st !== 'wait' ? `<span style="color:var(--warn);font-weight:700">${KG(p.left)} بلا لون</span>` : ''}</span><span class="last">${p.st === 'done' ? near(p.m.d) : ageT(p.m.d)}</span></span></button>`;
+const cardOf = (p, full) => `<button class="f pm" data-a="perm" data-id="${p.m.id}"><span class="r"><span class="nm">${dn(p)}${p.m.note || p.y?.note || p.c.some(c => c.x.r.some(r => r.note)) ? NI : ''}</span><span class="kg">${p.st === 'done' ? `<small>وصل</small> ${N(p.k)}` : `${N(p.rem)}<small>${p.st === 'wait' ? 'كيلو' : 'باقي'}</small>`}</span></span>${full ? `<span class="sb">${esc(fn(p.m.f))}، ${esc(hn(dh(p)))}</span>${rowsC(p)}` : ''}<span class="ft"><span class="keys">${full ? '' : `<span>${esc(fn(p.m.f))}</span><span>${esc(hn(dh(p)))}</span>`}${p.st === 'wait' ? '<span>ناطر تشكيل</span>' : ''}${p.fix ? `<span><b>${KG(p.fix)} بالتصليح</b></span>` : ''}${full ? `<span><b>${cameT(p)}</b></span>` : ''}${p.st === 'done' ? (l => l.pct === null ? '' : `<span class="${LC(l.z).trim()}">${l.z < 0 ? 'زيادة' : 'هالك'} <b>${lossP(l)}</b></span>`)(loss(p)) : ''}${p.left && p.st !== 'wait' ? `<span style="color:var(--warn);font-weight:700">${KG(p.left)} بلا لون</span>` : ''}</span><span class="last">${p.st === 'done' ? near(p.m.d) : ageT(p.m.d)}</span></span></button>`;
 
 const TAB = { wait: 'ناطر تشكيل', in: 'بالمصبغة', done: 'خلص' };
 const dyeSet = () => permits(db).filter(p => !ui.dh || dh(p) === ui.dh);
@@ -522,8 +522,24 @@ function draw(top) {
   v.innerHTML = { home: chain, yarn, dye: dyeView, p: permit, waste, src: srcs, s: source, f: factory, raw: rawView, bayan }[ui.view](); gate(v); for (const b of v.querySelectorAll('.row1 [aria-pressed=true]')) { const w = b.parentElement, d = b.getBoundingClientRect(), e = w.getBoundingClientRect(); if (d.left < e.left || d.right > e.right) w.scrollLeft += d.left - e.left - e.width / 2 + d.width / 2; }
   for (const i of ['n1', 'n2', 'n3']) $(i).removeAttribute('aria-current');
   $(ui.view === 'home' ? 'n1' : ui.view === 'dye' || ui.view === 'p' ? 'n3' : 'n2').setAttribute('aria-current', 'page');
-  document.body.classList.toggle('in1', !['home', 'yarn', 'dye'].includes(ui.view)); if (dir) v.dataset.in = dir; else delete v.dataset.in; dir = '';
+  document.body.classList.toggle('in1', !['home', 'yarn', 'dye'].includes(ui.view)); v.classList.toggle('k', ui.view !== 'yarn');
+  const d = dir, r = tap; tap = null; dir = ''; if (d && d !== 't') v.dataset.in = d === 'f' && r && ui.view === 'p' ? 'u' : d; else delete v.dataset.in;
   if (top) scrollTo(0, 0);
+  if (d && d !== 'b' && !still.matches) alive(d, v.dataset.in === 'u' && r);
+}
+// حركات بسيطة مرة وحدة لما تنفتح الشاشة: الكروت بتجي ورا بعض، والأرقام الكبيرة بتعدّ، والإذن بينفتح من محل كرته
+// ما بتوقّف كبسة ولا كتابة، وبتنطفي إذا الموبايل طالب بلا حركة. صفحة المصانع حركتها متل ما هي
+const still = matchMedia('(prefers-reduced-motion:reduce)'); let tap = null, run = 0;
+function alive(d, r) {
+  const me = ++run; if (ui.view === 'yarn') return;
+  const seen = q => [...v.querySelectorAll(q)].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.top < innerHeight && b.bottom > 0; });
+  const top = v.getBoundingClientRect(), cards = seen(d === 't' ? '#plist .pm' : '.pm,.list>.f,.grp,.bk,.wr,.dhs>button').slice(0, 10);
+  const nums = d === 't' ? [] : seen('.big>bdi,.ch strong>bdi,.dhs strong>bdi,.pm .kg>bdi,.list>.f .kg>bdi').slice(0, 14).map(e => ({ e, t: e.textContent })).filter(x => /^[\d,]+(\.\d+)?$/.test(x.t)).map(x => ({ ...x, n: +x.t.replace(/,/g, ''), f: { minimumFractionDigits: (x.t.split('.')[1] || '').length, maximumFractionDigits: (x.t.split('.')[1] || '').length } })).filter(x => x.n >= 10);
+  if (r) { v.style.setProperty('--t', Math.max(0, r.top - top.top) + 'px'); v.style.setProperty('--b', Math.max(0, top.bottom - r.bottom) + 'px'); }
+  cards.forEach((e, i) => { e.style.setProperty('--i', i); e.classList.add('up'); });
+  if (!nums.length) return; let t0 = 0;
+  const step = t => { t0 ||= t; const k = Math.min(1, (t - t0) / 420), z = me !== run || k === 1; for (const x of nums) x.e.textContent = z ? x.t : (x.n * (.6 + .4 * (1 - (1 - k) ** 3))).toLocaleString('en-US', x.f); if (!z) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 const hashOf = () => ui.view === 'p' ? '#p-' + ui.r : ui.view === 'f' ? '#f-' + ui.f : ui.view === 's' ? '#s-' + ui.p : '#' + ui.view;
 function route(x) {
@@ -764,7 +780,7 @@ const act = {
   go: b => go(b.dataset.v), back: b => back(b.dataset.v), fac: b => go('f', +b.dataset.f), ht: b => { ui.ht = ui.ht === +b.dataset.t ? 0 : +b.dataset.t; draw(); }, ft: b => { ui.t = +b.dataset.t; draw(); }, wt: b => { ui.wt = +b.dataset.t; draw(); },
   tab: b => { ui.tab = b.dataset.v; draw(); }, all: () => { ui.all = true; draw(); }, old: () => { ui.old = !ui.old; draw(); }, edit: b => edit(+b.dataset.id),
   new: b => openSheet(b.dataset.k === 'Y' ? newRare('Y') : newMove(b.dataset.k || (ui.view === 'dye' || ui.view === 'p' ? 'shape' : 'S'))),
-perm: b => go('p', +b.dataset.id), tb: b => { ui.dt = b.dataset.v; if (ui.view !== 'dye') { ui.dh = 0; go('dye'); } else draw(); }, hd: b => { ui.dh = ui.dh === +b.dataset.v ? 0 : +b.dataset.v; draw(); }, who: () => { ui.me = 0; undo = null; toast.hidden = true; draw(); }, as: b => { const id = form.u[+b.dataset.i].id; putTeam(); closeTo(0); ui.me = id; undo = null; toast.hidden = true; draw(true); }, look: b => { setLook(b.dataset.v); sheet(); }, cfg: () => openSheet({ kind: 'cfg', lim: String(db.lim || 1) }),
+perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b => { ui.dt = b.dataset.v; if (ui.view !== 'dye') { ui.dh = 0; go('dye'); } else { dir = 't'; draw(); } }, hd: b => { ui.dh = ui.dh === +b.dataset.v ? 0 : +b.dataset.v; dir = 't'; draw(); }, who: () => { ui.me = 0; undo = null; toast.hidden = true; draw(); }, as: b => { const id = form.u[+b.dataset.i].id; putTeam(); closeTo(0); ui.me = id; undo = null; toast.hidden = true; draw(true); }, look: b => { setLook(b.dataset.v); sheet(); }, cfg: () => openSheet({ kind: 'cfg', lim: String(db.lim || 1) }),
   cz: b => { const h = +b.dataset.v, z = form.zs ||= {}; if (z[h]) { db.Z = db.Z.filter(x => x.id !== z[h]); delete z[h]; } else z[h] = zeroAt(h).id; sheet(); draw(); },
   rare: b => { if (b.dataset.id) return openSheet({ kind: 'rare', r: +b.dataset.id }); form = { kind: 'rare', r: 0 }; sheet(); sh.querySelector('.shb').scrollTop = 0; }, rk: b => { form = newRare(b.dataset.v, form.r); sheet(); sh.querySelector('.shb').scrollTop = 0; },
   set: b => { const v = b.dataset.v; form[b.dataset.k] = /^-?\d+$/.test(v) ? +v : v; if (b.dataset.k === 'f') form.t = 0; sheet(); }, fixb: b => { const o = snap(); db.M.find(m => m.id === +b.dataset.id).back = ago(0); draw(); say('وصل من التصليح، ورجع للجاهز', o); },

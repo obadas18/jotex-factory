@@ -21,6 +21,7 @@ try { const l = localStorage.getItem('fy-look'); if (l === 'dark' || l === 'ligh
 --line:light-dark(#e6e8ed,#25324a);--soft:light-dark(#f1f3f6,#1d2a42);--raw:light-dark(#3a3f49,#a9b6c9);--ac:light-dark(#1565c0,#6db3ff);--acx:light-dark(#fff,#06172e);--acs:light-dark(#eaf1fa,#1a2f52);
 --bad:light-dark(#b3352c,#f58c84);--warn:light-dark(#8a5a00,#e8c06a);--ok:light-dark(#12803f,#54d18a);
 --c1:light-dark(#b3476f,#d0587f);--c2:light-dark(#3b6fb5,#5b8fd6);--c3:light-dark(#b58a2e,#b98d34);--c4:light-dark(#2b8a86,#3fa7a2);--c5:light-dark(#7a5bb0,#9a7dd0);--c6:light-dark(#c0632f,#cf7a45);--c7:light-dark(#6d7d2c,#8b9b42);--c0:light-dark(#8a92a0,#8b97aa);
+--kd:light-dark(#fff,#162136);--s0:light-dark(rgba(16,24,40,.22),rgba(255,255,255,.07));--s1:light-dark(rgba(16,24,40,.05),rgba(0,0,0,.25));--s2:light-dark(rgba(16,24,40,.17),rgba(0,0,0,.5));
 --edge:light-dark(rgba(20,22,26,.16),rgba(255,255,255,.2)); --ez:cubic-bezier(.2,.8,.2,1);
 }
 :root[data-theme=light],:root[data-look=light]{color-scheme:light}:root[data-theme=dark]:not([data-look=light]),:root[data-look=dark]{color-scheme:dark}
@@ -129,7 +130,13 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 /* التصبيغ */
 .bar #cfg{margin-inline:auto -8px;width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--ink2)}#cfg svg{width:24px;height:24px}
 .ro :is([data-a=new],[data-a=settle],[data-a=book],[data-a=kedit],[data-a=kclose],[data-a=rename],[data-a=shape],[data-a=medit],[data-a=unz],[data-a=team],[data-a=names],[data-a=rare],[data-a=fixb],.ask,nav .add){display:none!important}.ro :is([data-a=edit],[data-a=pickt]){cursor:default;pointer-events:none}.ro nav .w{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pm .r+.ft{margin-top:5px}.pm .r+.cols2{margin-top:9px}
+.pm .r+.ft{margin-top:5px}
+/* الكروت: كل إذن وكل مجموعة لحالها. مو بصفحة المصانع */
+.k :is(.pm,.list>.f,.grp,.bk,.wr){--card:var(--kd);background:var(--kd);border:0;border-radius:22px;box-shadow:0 0 1px var(--s0),0 2px 4px var(--s1),0 12px 26px -8px var(--s2)}
+.k .list{border:0;gap:18px}.k .pm,.k .list>.f{padding:15px 16px 14px;transition:transform .16s var(--ez)}.k .pm:active,.k .list>.f:active{opacity:1;transform:scale(.975)}
+.k .grp,.k .wr,.k .bk{padding:3px 16px}.k .grp>.mv:first-child{border-top:0}.k .grp.mv{padding:12px 16px}.k .grp .mv:active{opacity:.6}.k .bk+.bk{margin-top:18px}.k #plist{margin-top:16px}.k .row1+.wr{margin-top:14px}
+.k .pm .nm{font-size:18px}.k .sb+.cols2{border:0;margin:0;padding:8px 0 6px}.k .pm:has(.sb) .nm{font-size:21px}.k .pm:has(.sb) .kg{font-size:26px}.sb{display:block;font-size:14px;color:var(--mut);line-height:1.5}
+.k .cols2>span{border:0;gap:0 5px;font-size:14.5px}.k .cols2 .sw{width:20px;height:20px;border-radius:50%}.k .cs{font-size:13px}.k .cs b{font-size:14.5px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--k);box-shadow:inset 0 0 0 1px var(--edge);margin-inline-end:8px;vertical-align:-1px;flex:none}
 .mv .go{color:var(--ac);font-weight:700;font-size:16px;min-height:44px;display:grid;place-items:center;padding-inline:6px}.list.one{grid-template-columns:minmax(0,1fr)}
 .dhs{display:grid;margin-top:12px;max-width:640px}.dhs button{padding:11px 0;border-top:1px solid var(--line);text-align:start}.dhs:has([aria-pressed=true]) [aria-pressed=false]{opacity:.5}.dhs .r{display:flex;justify-content:space-between;align-items:baseline}.dhs b{font-size:16px;font-weight:600}.dhs strong{font-size:20px;font-weight:700}
@@ -204,6 +211,9 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 #v[data-in] .thr{animation:thr 1.1s cubic-bezier(.45,.1,.25,1) backwards;animation-delay:var(--w,.05s)}@keyframes thr{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
 #v[data-in] .pc{animation:pc .5s var(--ez) backwards;animation-delay:var(--w,0s)}@keyframes pc{from{transform:translateY(9px);opacity:0}}#v[data-in] .fill{animation:inO .7s .5s backwards}
 #v[data-in] .track i,#v[data-in] .wb i{animation:grow .5s var(--ez) backwards;transform-origin:right}@keyframes grow{from{transform:scaleX(0)}}
+#v[data-in=u]{animation:unf .34s var(--ez)}@keyframes unf{from{clip-path:inset(var(--t,0px) 18px var(--b,0px) round 22px)}to{clip-path:inset(0 0 0 round 0)}}#v[data-in=u]>*{animation:inO .22s ease-out}
+.up{animation:up .36s var(--ez) backwards;animation-delay:calc(var(--i)*34ms + 30ms)}@keyframes up{from{transform:translateY(16px);opacity:0}}
+.up .mk.done path{animation:tick .3s ease-out backwards;animation-delay:calc(var(--i)*34ms + 260ms)}@keyframes tick{from{stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0}1%{opacity:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
 #veil{transition:opacity .22s,display .22s allow-discrete}#veil[hidden]{opacity:0;pointer-events:none}@starting-style{#veil:not([hidden]){opacity:0}}
 #sh,#pad{transition:translate .3s var(--ez),display .3s allow-discrete}#sh[hidden],#pad[hidden]{translate:0 100%;pointer-events:none}@starting-style{#sh:not([hidden]),#pad:not([hidden]){translate:0 100%}}
 #toast{transition:translate .25s var(--ez),opacity .2s,display .25s allow-discrete}#toast[hidden]{translate:0 14px;opacity:0}@starting-style{#toast:not([hidden]){translate:0 14px;opacity:0}}
@@ -243,7 +253,7 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js?v7"></script>
-<script src="gate.js?v7"></script>
+<script src="logic.js?v8"></script>
+<script src="gate.js?v8"></script>
 </body>
 </html>
