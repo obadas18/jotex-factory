@@ -19,8 +19,10 @@ const MODE = { mark: 'ترصيد: علامة', fix: 'ترصيد: تظبيط ال
 const NI = '<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="ملاحظة"><path d="M5 4h14v11l-5 5H5zM19 15h-5v5M8.500 8.500h7M8.500 12h4"/></svg>', NT = t => t ? `<small class="nt">${NI}${esc(t)}</small>` : '';
 // مين سجّل: U = [{id, n, w: 1 بيسجّل}]، ورقم 0 هو صاحب الشغل. اللي بلا by جاي من ملفاته
 const team = () => db.U.filter(u => u.id && !u.x), who = () => db.U.find(u => u.id === ui.me), whoT = x => x?.by === undefined ? '' : `سجّلها: ${x.by === ui.me ? 'أنا' : esc(db.U.find(u => u.id === x.by)?.n || '')}`, BY = x => whoT(x) && `<small class="by">${whoT(x)}</small>`, sign = (o, old) => { const by = old ? old.by : ui.me; if (by !== undefined) o.by = by; return o; };
+// صاحب الشغل بس بيشوف «إخواتي». لما يصير الدخول من السيرفر، بيبعت me: {id, owner}، وبلاها ما حدا بيتعامل كصاحب الشغل. بلا سيرفر (تجربة) ما في طريقة نعرف مين فاتح
+const OWNER = REAL.me ? REAL.me.owner === true : !(typeof ENDPOINT === 'string' && ENDPOINT);
 const V = 8, clone = x => JSON.parse(JSON.stringify(x));
-let db = link(clone({ Z: [], Y: [], H: [], C: [], ...REAL })), ui = { me: 0, lb: 1, dh: 0, dt: 'in', r: 0, ro: false, view: 'home', f: 0, t: 0, tab: 'mv', all: false, p: 0, pt: 0, kb: 0 }, form = null, pk = null, undo = null, tt = 0;
+let db = link(clone({ Z: [], Y: [], H: [], C: [], ...REAL })), ui = { me: 0, dh: 0, dt: 'in', r: 0, ro: false, view: 'home', f: 0, t: 0, tab: 'mv', all: false, p: 0, pt: 0, kb: 0 }, form = null, pk = null, undo = null, tt = 0;
 const col = t => `var(--c${Math.min(t, 4)})`, fn = id => db.F.find(f => f.id === id)?.n || '', tn = id => db.T.find(t => t.id === id)?.n || '', pn = id => db.P.find(p => p.id === id)?.n || 'بلا مصدر';
 // لوين طلع
 const TO = { sale: 'بيع', fac: 'لمصنع تاني', src: 'للمورّد', me: 'لعندي', oth: 'غير هيك' };
@@ -239,21 +241,21 @@ ${row('dye', 'data-a="tb" data-v="in"', 'بالمصابغ', N(left), 'كيلو',
 ${row('ready', 'data-a="tb" data-v="done"', 'جاهز خارج', N(r2(add(rc, 'k') - add(db.M.filter(m => m.k === 'D' && m.v === 'fix' && !m.back && m.d.startsWith(mo)), 'kg'))), 'كيلو', `ب${MN[pd(ago(0)).getMonth()]}، ${rolls(add(rc, 'n'))}`)}</div></section>
 <div class="w"><div class="cols"><div>${W.length || A.length ? `<div class="sec"><h2>${ui.me ? 'ناطر تشكيل' : 'ناطر منك'}</h2></div><div class="grp">${ui.ro ? '' : A.map(p => `<button class="mv" data-a="perm" data-id="${p.m.id}"><span><b>${dn(p)}، ${esc(fn(p.m.f))}</b><small>في ${KG(p.left)} بلا لون. باقي، ولا فرق وزن؟</small></span><span class="go">حدّد</span></button>`).join('')}${W.map(p => `<button class="mv" data-a="${ui.ro ? 'perm' : 'shape'}" data-id="${p.m.id}"><span><b>${dn(p)}، ${esc(fn(p.m.f))}</b><small>${KG(p.rem)} · ${esc(hn(dh(p)))} · ${near(p.m.d)}</small></span>${ui.ro ? '' : '<span class="go">شكّل</span>'}</button>`).join('')}</div>` : ''}</div>
 <div>${old.length ? `<div class="sec"><h2>الأقدم بالمصابغ</h2><button data-a="tb" data-v="in">الكل</button></div><div class="list one">${old.slice(0, 3).map(card).join('')}</div>` : ''}</div></div>
-<div class="cov"><p>هي نسخة تجربة، وكل أسمائها وأرقامها مخترعة. اللي بتسجّله فيها ما بينحفظ لما تسكّرها.</p></div>${ui.me ? '' : `<div class="sec"><h2>إخواتي</h2></div><button class="grp mv" data-a="team"><span><b>مين بيسجّل ومين بيشوف بس</b><small>${team().map(u => `${esc(u.n)}: ${u.w ? 'بيسجّل' : 'بيشوف بس'}`).join('، ')}</small></span><span class="go">${GEAR}</span></button><button class="grp mv" style="margin-top:10px" data-a="names"><span><b>الأسماء</b><small>أنواع الخيط، المصانع، المصادر، المصابغ، الألوان. حذف ورجعة.</small></span><span class="go">${GEAR}</span></button>`}</div>`;
+<div class="cov"><p>هي نسخة تجربة، وكل أسمائها وأرقامها مخترعة. اللي بتسجّله فيها ما بينحفظ لما تسكّرها.</p></div>${ui.me ? '' : `<button class="grp mv" style="margin-top:18px" data-a="names"><span><b>الأسماء</b><small>أنواع الخيط، المصانع، المصادر، المصابغ، الألوان. حذف ورجعة.</small></span><span class="go">${GEAR}</span></button>`}</div>`;
 }
 const GEAR = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>';
 function teamForm() {
-  return { title: 'مين بيسجّل', ok: true, save: 'حفظ', body: `<p class="sub" style="margin-top:4px">اللي بيسجّل بيشوف كبسة «تسجيل»، وبيعدّل اللي سجّله هو بس. التثبيت والترصيد وتصفير الرصيد إلك لحالك.</p>
-${form.u.map((u, i) => `<div class="fd"><label for="u${i}">${u.id ? 'اسم أخوك' : 'اسمك، بيبيّن جنب تسجيلاتك'}</label><div class="colr one"><input class="tx" id="u${i}" data-u="${i}" maxlength="20" autocomplete="off" value="${esc(u.n)}">${u.id && form.u.length > 2 ? `<button class="dl" data-a="udel" data-v="${i}" aria-label="حذف ${esc(u.n)}">حذف</button>` : ''}</div>${u.id ? `<div class="two" style="margin-top:8px" role="group" aria-label="${esc(u.n)}"><button class="chip" data-a="uw" data-i="${i}" data-v="0" aria-pressed="${!u.w}">يشوف بس</button><button class="chip" data-a="uw" data-i="${i}" data-v="1" aria-pressed="${!!u.w}">يسجّل</button></div>` : ''}</div>`).join('')}
+  return { title: 'إخواتي', ok: true, save: 'حفظ', body: `<p class="sub" style="margin-top:4px">اللي بيسجّل بيشوف كبسة «تسجيل»، وبيعدّل اللي سجّله هو بس. التثبيت والترصيد وتصفير الرصيد إلك لحالك.</p>
+${form.u.map((u, i) => `<div class="fd"><label for="u${i}">${u.id ? 'اسم أخوك' : 'اسمك، بيبيّن جنب تسجيلاتك'}</label><div class="colr one"><input class="tx" id="u${i}" data-u="${i}" maxlength="20" autocomplete="off" value="${esc(u.n)}">${u.id && form.u.length > 2 ? `<button class="dl" data-a="udel" data-v="${i}" aria-label="حذف ${esc(u.n)}">حذف</button>` : ''}</div>${u.id ? `<div class="two" style="margin-top:8px" role="group" aria-label="${esc(u.n)}"><button class="chip" data-a="uw" data-i="${i}" data-v="0" aria-pressed="${!u.w}">يشوف بس</button><button class="chip" data-a="uw" data-i="${i}" data-v="1" aria-pressed="${!!u.w}">يسجّل</button></div><button class="lnk" data-a="as" data-i="${i}">شوف الصفحة متل ما بيشوفها ${esc(u.n)}</button>` : ''}</div>`).join('')}
 <button class="btn addc" data-a="uadd">+ ضيف أخ</button><p class="sub" style="margin-top:16px">كل تسجيلة بتنكتب عليها مين سجّلها. اللي بلا اسم جاي من ملفاتك. والدخول من موبايلاتهم بيجي مع الحفظ.</p>` };
 }
-function saveTeam() {
-  const o = snap(); for (const u of form.u) { const n = (u.n || '').trim().replace(/\s+/g, ' '), x = db.U.find(x => x.id === u.id); if (x) Object.assign(x, { n: n || x.n, w: u.w }); else db.U.push({ ...u, n: n || `أخ ${u.id}` }); }
+function putTeam() {
+  for (const u of form.u) { const n = (u.n || '').trim().replace(/\s+/g, ' '), x = db.U.find(x => x.id === u.id); if (x) Object.assign(x, { n: n || x.n, w: u.w }); else db.U.push({ ...u, n: n || `أخ ${u.id}` }); }
   for (const x of db.U) if (!form.u.some(u => u.id === x.id)) x.x = 1;
-  closeTo(0); draw(); say('انحفظ', o);
 }
+function saveTeam() { const o = snap(); putTeam(); closeTo(0); draw(); say('انحفظ', o); }
 // شو ممنوع بعرض إخواته: «يشوف بس» ولا شي، و«يسجّل» بيعدّل تسجيله هو بس
-const MINE = new Set(['settle', 'book', 'kedit', 'kclose', 'rename', 'pickt', 'unz', 'zero', 'team', 'names', 'nask', 'ndel', 'nres']);
+const MINE = new Set(['settle', 'book', 'kedit', 'kclose', 'rename', 'pickt', 'unz', 'zero', 'team', 'names', 'nask', 'ndel', 'nres', 'cz']);
 function deny(b) {
   const a = b.dataset.a, id = +b.dataset.id; if (!ui.me) return false; if (ui.ro) return WR.has(a) || MINE.has(a); if (MINE.has(a)) return true;
   const not = x => !!x && x.by !== ui.me;
@@ -381,7 +383,7 @@ function nameDel() {
 const kill = id => { for (const x of db.M.filter(m => m.k === 'D' && m.r === id)) kill(x.id); db.M = db.M.filter(m => m.id !== id); db.Y = db.Y.filter(y => y.r !== id); };
 const pickP = (l, none) => l.length ? `<div class="fd"><span class="lb">أي إذن؟</span><div class="grp" style="box-shadow:none;background:var(--soft)">${l.map(p => `<button class="mv" data-a="pr" data-id="${p.m.id}"><span><b>${dn(p)}</b><small>${esc(fn(p.m.f))} · ${esc(hn(dh(p)))} · ${near(p.m.d)}</small></span><span class="q">${N(form.v === 'fix' ? p.k : form.kind === 'shape' && p.st !== 'wait' ? p.left : p.rem)}<small>${form.v === 'fix' ? 'جاهز' : 'باقي'}</small></span></button>`).join('')}</div></div>` : `<p class="empty" style="margin-top:14px">${none}</p>`;
 function shapeOf(r) {
-  const p = PM(r), f = { kind: 'shape', id: p.y?.id || 0, r, dh: dh(p), hf: p.m.hf || '', nohf: !p.m.hf, use: p.y?.use || 0, rest: p.y?.rest, note: p.y?.note || '', u: 0, cs: [] };
+  const p = PM(r), f = { kind: 'shape', id: p.y?.id || 0, r, dh: dh(p), hf: p.m.hf || '', nohf: !p.m.hf, use: p.y?.use || 0, rest: p.y?.rest === 'auto' ? '' : p.y?.rest || '', note: p.y?.note || '', u: 0, cs: [] };
   for (const c of p.y?.c || []) { const u = ++f.u; f.cs.push({ u, id: c.id, n: c.n, r: c.r }); f['k' + u] = c.kg ? String(c.kg) : ''; f['m' + u] = c.m || ''; f['o' + u] = c.o || ''; }
   return f;
 }
@@ -396,21 +398,21 @@ function colFound(inPad) {
 function shapeForm() {
   const F = form;
   if (!F.r) return { title: 'تشكيل الإذن', nofoot: 1, body: kinds4('shape') + pickP(permits(db).filter(p => p.st === 'wait' || (p.left && !p.ask && (!ui.me || p.y.by === ui.me))).sort(newest), 'كل الأذونات تشكّلت. سجّل خام خارج أول.') };
-  const S = curS(), m = S.m, bal = F.dh ? carry(db, F.dh, F.r) : 0, sp = spread(S.base, S.sum, F.rest, F.use), n = F.cs.length, l = S.sum ? r2(whole(S.base) + F.use - S.sum) : 0, can = whole(bal), delta = F.dh === 2 || F.dh === 1, was = PM(F.r);
-  const ok = n && F.dh && !S.empty && S.sum > 0 && !(l >= 1 && !F.rest);
+  const S = curS(), m = S.m, bal = F.dh ? carry(db, F.dh, F.r) : 0, sp = spread(S.base, S.sum, F.rest, F.use, db.lim), n = F.cs.length, l = S.sum ? r2(whole(S.base) + F.use - S.sum) : 0, can = whole(bal), delta = F.dh === 2 || F.dh === 1, was = PM(F.r);
+  const ok = n && F.dh && !S.empty && S.sum > 0 && !(l >= 1 && l >= (db.lim || 1) && !F.rest);
   return { title: `تشكيل ${m.doc ? `إذن ${esc(m.doc)}` : 'إذن بلا رقم'}`, ok, save: F.id ? 'حفظ التعديل' : 'حفظ التشكيل', del: F.cs.some(x => x.r.length) || db.M.some(d => d.k === 'D' && d.r === F.r && d.c) ? '' : 'حذف التشكيل',
     body: `<div class="rem ${S.left < 0 ? 'over' : ''}"><div><span>${S.left < 0 ? 'زايد عن الإذن' : 'باقي للتشكيل'}</span><strong>${N(Math.abs(S.left))}</strong></div><p>${m.dw ? 'وزن الخام بالمصبغة' : 'وزن الإذن'} ${N(dyeKg(m))}${S.base !== dyeKg(m) ? `، طلع منه ${N(r2(dyeKg(m) - S.base))}` : ''}${F.id && was.left && S.got === was.sum ? '، وكان باقي منه بلا لون ' + N(was.left) : S.got ? `، تشكّل منه ${N(S.got)}` : ''}</p>${bal || F.use ? `<div class="old"><span>رصيد من قبل <b>${N(r2(bal - F.use))}</b></span><span class="ob">${F.use ? `<button data-a="use" data-v="0">رجّع الـ ${N(F.use)}</button>` : can >= 1 ? `<button data-a="use" data-v="${can}">ضيف منه ${N(can)}</button>` : ''}${bal > 0 && !F.use ? '<button data-a="zero">تصفير الرصيد</button>' : ''}</span></div>` : F.zd && db.Z.some(z => z.id === F.zd) ? `<div class="old"><span>رصيد من قبل <b>0</b></span><span class="ob"><button data-a="unzero">رجّع الرصيد</button></span></div>` : ''}</div>
 <p class="sub" style="margin-top:12px">${esc(fn(m.f))}، ${day(m.d)}</p><div class="fd" style="margin-top:12px"><span class="lb">المصبغة</span>${chips('dh', db.H, 'مصبغة جديدة')}</div>${F.dh === HF && F.nohf ? `<div class="hf">${fig('hf', 'رقم الحافظة', '', 0, 1, 0, 1)}</div>` : ''}
 ${F.cs.map((x, i) => `<div class="cc"><div class="r"><b><i class="sw" style="--k:${swatch(x.n)}"></i>${esc(x.n)}</b>${x.r.length || (x.id && db.M.some(d => d.k === 'D' && d.c === x.id)) ? `<small>${x.r.length ? 'وصل منه جاهز' : 'طلع منه خام'}</small>` : `<button class="dl" data-a="dropc" data-v="${x.u}" aria-label="حذف ${esc(x.n)}">حذف</button>`}</div>${fig('k' + x.u, `وزن ${esc(x.n)}`, 'كيلو', 1, 2, S.fill === i ? S.ws[i] : 0)}<div class="g2">${fig('m' + x.u, 'رقم الرسالة', '', 0, 1, 0, 1)}${delta ? fig('o' + x.u, 'أمر التشغيل', '', 0, 1, 0, 1) : ''}</div></div>`).join('')}
 ${F.add === 'c' || !n ? `<div class="fd"><span class="lb">${n ? 'لون جديد' : 'أول لون'}</span><div class="colr">${fig('nc', 'كود اللون', 'كود', 0, 1, 0, 1)}<input class="tx" id="newname" placeholder="${NEW.c}" aria-label="اسم اللون" maxlength="30" autocomplete="off" value="${esc(F.nn || '')}"></div>${(F.nn || F.nc) ? '<button class="btn p" style="width:100%;margin-top:8px" data-a="savenew">ضيف لون جديد</button>' : ''}<div id="found">${colFound()}</div></div>` : '<button class="btn addc" data-a="addnew" data-k="c">+ لون تاني</button>'}
-${l >= 1 && !S.empty ? askBox(l, F.rest) : ''}${S.left < 0 ? `<p class="hint">الألوان أكتر من الإذن بـ ${KG(Math.max(0, r2(S.sum - S.base - F.use)))}. شوف الأوزان، وفيك تحفظ هيك وبينكتب فرق وزن.</p>` : ''}${ok && F.dh ? `<div class="res">${[sp.left ? `بيضل <b>${KG(sp.left)}</b> بلا لون على هالإذن.` : 'الإذن تشكّل كله.', sp.diff > 0 ? `و${KG(sp.diff)} فرق وزن.` : '', sp.frac ? `الكسر ${N(sp.frac)} بينزل برصيد ${esc(hn(F.dh))}، وبيصير <b>${KG(r2(bal - F.use + sp.frac))}</b>.` : ''].filter(Boolean).join(' ')}</div>` : ''}${n ? noteField('ملاحظات') : ''}` };
+${l >= 1 && (l >= (db.lim || 1) || F.rest) && !S.empty ? askBox(l, F.rest) : ''}${S.left < 0 ? `<p class="hint">الألوان أكتر من الإذن بـ ${KG(Math.max(0, r2(S.sum - S.base - F.use)))}. شوف الأوزان، وفيك تحفظ هيك وبينكتب فرق وزن.</p>` : ''}${ok && F.dh ? `<div class="res">${[sp.left ? `بيضل <b>${KG(sp.left)}</b> بلا لون على هالإذن.` : 'الإذن تشكّل كله.', sp.diff > 0 ? `و${KG(sp.diff)} فرق وزن.` : '', sp.frac ? `الكسر ${N(sp.frac)} بينزل برصيد ${esc(hn(F.dh))}، وبيصير <b>${KG(r2(bal - F.use + sp.frac))}</b>.` : ''].filter(Boolean).join(' ')}</div>` : ''}${n ? noteField('ملاحظات') : ''}` };
 }
 function saveShape() {
   const o = snap(), F = form, S = curS(), m = S.m, l = r2(whole(S.base) + F.use - S.sum); let y = db.Y.find(y => y.r === m.id); const was = !!y;
   if (!y) db.Y.push(y = sign({ id: db.next++, r: m.id, d: ago(0) }));
   Object.assign(y, { dh: F.dh, c: F.cs.map((x, i) => ({ id: x.id || db.next++, n: x.n, kg: S.ws[i], m: F['m' + x.u] || '', o: F['o' + x.u] || '', r: x.r })) }); m.dh = F.dh; if (F.dh === HF && F.hf) m.hf = F.hf; else if (F.dh !== HF) delete m.hf;
   for (const x of y.c) { if (!db.C.some(n => plain(n) === plain(x.n))) db.C.unshift(x.n); if (!y.c.some(z => z.r.length)) db.CX = db.CX.filter(n => n !== x.n); }
-  if (l >= 1) y.rest = F.rest; else delete y.rest; if (F.use) y.use = F.use; else delete y.use; if ((F.note || '').trim()) y.note = F.note.trim(); else delete y.note;
+  if (l >= 1) y.rest = F.rest || 'auto'; else delete y.rest; if (F.use) y.use = F.use; else delete y.use; if ((F.note || '').trim()) y.note = F.note.trim(); else delete y.note;
   draw(); closeThen(() => go('p', m.id)); say(was ? 'انحفظ التعديل' : `تشكّل ${m.doc ? `إذن ${esc(m.doc)}` : 'الإذن'}، ${KG(S.sum)}`, o);
 }
 function fracForm() {
@@ -421,11 +423,20 @@ ${Z.length ? `<div class="sec"><h2>التصفيرات</h2></div><div class="grp"
 ${l.length ? `<div class="sec"><h2>من وين إجا</h2></div><div class="grp" style="background:var(--soft);box-shadow:none">${l.map(p => `<div class="mv"><span><b>${dn(p)}</b><small>${esc(fn(p.m.f))} · ${near(p.m.d)} · وزنه ${N(dyeKg(p.m))}</small></span><span class="q">${p.frac ? `<bdi>+${num(p.frac)}</bdi>` : ''}${p.y.use ? ` <bdi>−${num(p.y.use)}</bdi>` : ''}</span></div>`).join('')}</div>` : ''}` };
 }
 function zeroAt(D) { const kg = carry(db, D, form.kind === 'shape' ? form.r : 0), id = db.next++; db.Z.push(sign({ id, dh: D, d: ago(0), kg })); return { id, kg }; }
+// الإعدادات (الترس): الشغلات اللي ما بتنلمس كل يوم. إخواته بيشوفوا منها ليلي ونهاري بس
+function cfgForm() {
+  const F = form, z = F.zs || {}, H = db.H.map(h => ({ h, b: carry(db, h.id) })).filter(x => !x.h.del || x.b || z[x.h.id]), lk = dark() ? 'dark' : 'light';
+  return { title: 'الإعدادات', nofoot: 1, body: `<div class="fd" style="margin-top:6px"><span class="lb">شكل الصفحة، على هالموبايل</span><div class="two">${[['light', 'نهاري'], ['dark', 'ليلي']].map(([k, t]) => `<button class="chip" data-a="look" data-v="${k}" aria-pressed="${lk === k}">${t}</button>`).join('')}</div></div>${ui.me ? '' : `
+${fig('lim', 'من كم كيلو بسألك عن الفرق بالتشكيل؟', 'كيلو', 0, 2)}<p class="sub" style="margin-top:8px">الأقل منه بينحسب فرق وزن لحاله. والكسر تحت الكيلو بيضل برصيد الكسور.</p>
+<div class="fd"><span class="lb">رصيد الكسور</span><div class="grp" style="background:var(--soft);box-shadow:none">${H.map(({ h, b }) => `<div class="mv"><span><b>${esc(h.n)}</b><small>${B(b)} كيلو${z[h.id] ? '، تصفّر هلق' : ''}</small></span>${z[h.id] ? `<button class="lnk" style="margin:0" data-a="cz" data-v="${h.id}">رجّع الرصيد</button>` : b > 0 ? `<button class="lnk" style="margin:0" data-a="cz" data-v="${h.id}">تصفير</button>` : ''}</div>`).join('')}</div></div>`}` };
+}
+function setLim() { const n = Math.max(1, val('lim', 2)); form.lim = String(n); if (n === (db.lim || 1)) return; const o = snap(); db.lim = n; draw(); say(`صار السؤال من ${KG(n)}`, o); }
 function zero() { const o = snap(), D = form.dh, { kg } = zeroAt(D); closeTo(0); draw(); say(`تصفّر رصيد ${esc(hn(D))}، كان ${N(kg)}`, o); }
 
 function draw(top) {
-  if (ui.me && !team().some(u => u.id === ui.me)) ui.me = 0; ui.me ||= 0; ui.ro = !!ui.me && !who().w; document.body.classList.toggle('ro', ui.ro); $('me').setAttribute('aria-pressed', !ui.me); $('br').setAttribute('aria-pressed', !!ui.me);
-  $('as').hidden = !ui.me; if (ui.me) $('as').innerHTML = `<span>عم تشوف متل</span>${team().map(u => `<button class="chip" data-a="as" data-v="${u.id}" aria-pressed="${u.id === ui.me}">${esc(u.n)}</button>`).join('')}<small>${ui.ro ? 'بيشوف بس' : 'بيسجّل'}</small>`;
+  if (!OWNER) ui.me = REAL.me?.id || -1; else if (ui.me && !team().some(u => u.id === ui.me)) ui.me = 0; ui.me ||= 0;
+  ui.ro = !!ui.me && !who()?.w; for (const [c, on] of [['ro', ui.ro], ['own', !ui.me], ['asm', OWNER && !!ui.me]]) document.body.classList.toggle(c, on); $('n4').hidden = !!ui.me;
+  $('as').hidden = !(OWNER && ui.me); $('as').innerHTML = OWNER && ui.me ? `<span>عم تشوف متل <b>${esc(who().n)}</b>، ${ui.ro ? 'بيشوف بس' : 'بيسجّل'}</span><button data-a="who">ارجع إلي</button>` : '';
   v.innerHTML = { home: chain, yarn, dye: dyeView, p: permit, waste, src: srcs, s: source, f: factory, raw: rawView, bayan }[ui.view](); gate(v); for (const b of v.querySelectorAll('.row1 [aria-pressed=true]')) { const w = b.parentElement, d = b.getBoundingClientRect(), e = w.getBoundingClientRect(); if (d.left < e.left || d.right > e.right) w.scrollLeft += d.left - e.left - e.width / 2 + d.width / 2; }
   for (const i of ['n1', 'n2', 'n3']) $(i).removeAttribute('aria-current');
   $(ui.view === 'home' ? 'n1' : ui.view === 'dye' || ui.view === 'p' ? 'n3' : 'n2').setAttribute('aria-current', 'page');
@@ -490,7 +501,7 @@ const found = () => { if (form?.add === 'c') return colFound(); const k = form?.
 const NEW = { dh: 'اسم المصبغة', c: 'اسم اللون', f: 'اسم المصنع', t: 'الاسم، متل قطن', p: 'اسم المصدر' };
 const chips = (key, list, add) => `<div class="chips">${list.filter(x => !x.del || form[key] === x.id || (key === 't' && form.multi && form.ts.includes(x.id))).map(x => `<button class="chip" data-a="pick" data-k="${key}" data-v="${x.id}" aria-pressed="${key === 't' && form.multi ? form.ts.includes(x.id) : form[key] === x.id}">${key === 't' ? `<i class="dot" style="--c:${col(x.id)}"></i>` : ''}${esc(x.n)}</button>`).join('')}<button class="chip" data-a="addnew" data-k="${key}" style="color:var(--ac)">${add}</button></div>${form.add === key ? `<div class="newrow"><input class="tx" id="newname" placeholder="${NEW[key]}" aria-label="${NEW[key]}" maxlength="40" autocomplete="off" value="${esc(form.nn || '')}">${key === 't' ? '' : '<button class="btn p" data-a="savenew">ضيف</button>'}</div>${key === 't' ? `<div class="newrow">${fig('nc', 'النمرة', 'النمرة', 0, 5, 0, 1)}<button class="btn p" data-a="savenew">ضيف</button></div>` : ''}<div id="found">${found()}</div>${form.nh ? `<p class="hint">${form.nh}</p>` : ''}` : ''}`;
 
-const formOf = () => ({ settle: settleForm, move: moveForm, book: bookForm, kclose: closeForm, rename: renameForm, xy: yForm, dy: dForm, rare: rareForm, names: namesForm, pickt: picktForm, open: openForm, shape: shapeForm, frac: fracForm, find: findForm, team: teamForm })[form.kind]();
+const formOf = () => ({ settle: settleForm, move: moveForm, book: bookForm, kclose: closeForm, rename: renameForm, xy: yForm, dy: dForm, rare: rareForm, names: namesForm, pickt: picktForm, open: openForm, shape: shapeForm, frac: fracForm, find: findForm, team: teamForm, cfg: cfgForm })[form.kind]();
 function sheet() {
   if (!form) return;
   const y = sh.querySelector('.shb')?.scrollTop || 0, S = formOf();
@@ -584,7 +595,7 @@ function renameForm() {
 
 /* ---------- لوحة الأرقام ---------- */
 function openPad(k, code) {
-  const was = pk; if (!was) layer(() => { pk = null; pad.hidden = true; sheet(); });
+  const was = pk; if (!was) layer(() => { pk = null; pad.hidden = true; if (form?.kind === 'cfg') setLim(); sheet(); });
   pk = { k, code }; toast.hidden = true; pad.hidden = false; drawPad(); sheet();
   const b = sh.querySelector(`[data-a=fig][data-k="${k}"]`), box = sh.querySelector('.shb');
   if (b) { const r = b.getBoundingClientRect(), lim = innerHeight - pad.offsetHeight; if (r.bottom > lim - 12) box.scrollTop += r.bottom - lim + 16; else if (r.top < box.getBoundingClientRect().top + 24) box.scrollTop -= box.getBoundingClientRect().top + 30 - r.top; }
@@ -640,7 +651,7 @@ function save(b) {
   else { const mp = F.k === 'R' && F.multi; m = { id, k: F.k, f: F.f, ...(mp ? { parts: F.SP.parts } : { t: F.t }), d: F.d, kg: total(F.kg), doc: F.doc || '', n: +F.n || 0, ...(F.k === 'S' && F.b ? { b: F.b } : {}), ...(oldX(F) ? { x: 1 } : {}), ...(F.k === 'R' && F.fb && (unk(F.t) || F.g === F.t) ? { fb: F.fb } : {}), ...(F.k === 'R' && F.g && F.g === F.t ? { g: F.g } : {}), ...((F.note || '').trim() ? { note: F.note.trim() } : {}), ...(F.st ? { st: F.st } : {}), ...(F.k === 'R' && F.to ? { to: F.to, ...(F.to === 'sale' ? { who: F.who.trim() } : F.to === 'oth' ? { why: F.why.trim() } : {}) } : {}), ...(F.k === 'R' ? { ...(F.dh && !F.to ? { dh: F.dh } : {}), ...(!F.to && total(F.dw) ? { dw: total(F.dw), ...(F.uw ? { uw: 1 } : {}) } : {}), ...(F.z ? { z: 1 } : {}), ...(F.mc ? { mc: F.mc } : {}), ...(F.hf && F.dh === HF ? { hf: F.hf } : {}) } : {}), ...(F.k === 'S' && F.p ? { p: F.p } : {}) }; t = F.id ? 'انحفظ التعديل' : F.k === 'S' ? `انحفظ: ${KG(m.kg)} خيط لـ ${esc(fn(m.f))}` : `انحفظ: ${KG(m.kg)} خام من ${esc(fn(m.f))}`; }
   const prv = F.id && db.M.find(x => x.id === id); sign(m, prv);
   db.M = db.M.filter(x => x.id !== id).concat(m); if (F.k !== 'S' && F.kind !== 'settle') { m.n = 0; }
-  link(db); if (m.k === 'R') { const y = db.Y.find(y => y.r === m.id); if (y && m.dh) y.dh = m.dh; if (y?.rest === 'diff' && prv && dyeKg(prv) !== dyeKg(m)) delete y.rest; } // الوزن تغيّر: منرجع نسأل عن الفرق
+  link(db); if (m.k === 'R') { const y = db.Y.find(y => y.r === m.id); if (y && m.dh) y.dh = m.dh; if (['diff', 'auto'].includes(y?.rest) && prv && dyeKg(prv) !== dyeKg(m)) delete y.rest; } // الوزن تغيّر: منرجع نسأل عن الفرق
   if (more) { form = shapeOf(m.id); sheet(); draw(); return say(t, old); }
   closeTo(0); draw(); say(t, old);
 }
@@ -667,7 +678,8 @@ const act = {
   go: b => go(b.dataset.v), back: b => back(b.dataset.v), fac: b => go('f', +b.dataset.f), ht: b => { ui.ht = ui.ht === +b.dataset.t ? 0 : +b.dataset.t; draw(); }, ft: b => { ui.t = +b.dataset.t; draw(); }, wt: b => { ui.wt = +b.dataset.t; draw(); },
   tab: b => { ui.tab = b.dataset.v; draw(); }, all: () => { ui.all = true; draw(); }, edit: b => edit(+b.dataset.id),
   new: b => openSheet(b.dataset.k === 'Y' ? newRare('Y') : newMove(b.dataset.k || (ui.view === 'dye' || ui.view === 'p' ? 'shape' : 'S'))),
-perm: b => go('p', +b.dataset.id), tb: b => { ui.dt = b.dataset.v; if (ui.view !== 'dye') { ui.dh = 0; go('dye'); } else draw(); }, hd: b => { ui.dh = ui.dh === +b.dataset.v ? 0 : +b.dataset.v; draw(); }, who: b => { ui.me = b.dataset.v === 'ro' ? (team().find(u => u.id === ui.lb) || team()[0]).id : 0; undo = null; toast.hidden = true; draw(); }, as: b => { ui.me = ui.lb = +b.dataset.v; undo = null; toast.hidden = true; draw(); },
+perm: b => go('p', +b.dataset.id), tb: b => { ui.dt = b.dataset.v; if (ui.view !== 'dye') { ui.dh = 0; go('dye'); } else draw(); }, hd: b => { ui.dh = ui.dh === +b.dataset.v ? 0 : +b.dataset.v; draw(); }, who: () => { ui.me = 0; undo = null; toast.hidden = true; draw(); }, as: b => { const id = form.u[+b.dataset.i].id; putTeam(); closeTo(0); ui.me = id; undo = null; toast.hidden = true; draw(true); }, look: b => { setLook(b.dataset.v); sheet(); }, cfg: () => openSheet({ kind: 'cfg', lim: String(db.lim || 1) }),
+  cz: b => { const h = +b.dataset.v, z = form.zs ||= {}; if (z[h]) { db.Z = db.Z.filter(x => x.id !== z[h]); delete z[h]; } else z[h] = zeroAt(h).id; sheet(); draw(); },
   rare: b => { if (b.dataset.id) return openSheet({ kind: 'rare', r: +b.dataset.id }); form = { kind: 'rare', r: 0 }; sheet(); sh.querySelector('.shb').scrollTop = 0; }, rk: b => { form = newRare(b.dataset.v, form.r); sheet(); sh.querySelector('.shb').scrollTop = 0; },
   set: b => { const v = b.dataset.v; form[b.dataset.k] = /^-?\d+$/.test(v) ? +v : v; if (b.dataset.k === 'f') form.t = 0; sheet(); }, fixb: b => { const o = snap(); db.M.find(m => m.id === +b.dataset.id).back = ago(0); draw(); say('وصل من التصليح، ورجع للجاهز', o); },
   names: () => openSheet({ kind: 'names', k: 't', ask: null }), nk: b => { Object.assign(form, { k: b.dataset.v, q: '', ask: null }); sheet(); }, nask: b => { const v = b.dataset.v; form = { ...(form.kind === 'names' ? form : { kind: 'names', k: 't' }), ...(b.dataset.k ? { k: b.dataset.k } : {}) }; form.ask = v === undefined ? null : form.k === 'c' ? v : +v; sheet(); sh.querySelector('.shb').scrollTop = 0; }, ndel: nameDel,
@@ -718,6 +730,10 @@ document.addEventListener('keydown', e => {
   if (pk.abc) { if (k === 'Enter') { e.preventDefault(); next(); } return; }
   if (x) { e.preventDefault(); x === 'go' ? next() : key(x); }
 });
+
+// ليلي ونهاري: الاختيار بيضل على هالموبايل، وبلا اختيار بيمشي على وضع الموبايل. القراءة الأولى براس الصفحة، قبل ما يبيّن شي
+const night = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement, dark = () => root.dataset.look ? root.dataset.look === 'dark' : root.dataset.theme ? root.dataset.theme === 'dark' : night.matches;
+const setLook = l => { try { localStorage.setItem('fy-look', l); } catch (e) {} window.look(l); };
 
 window.claude?.hot?.snapshot(() => ({ v: V, db, ui }));
 const start = d => { if (d?.v === V && d.db?.M) { db = d.db; if (d.ui) ui = d.ui; } db.CX ||= []; db.U ||= [{ id: 0, n: 'أنا', w: 1 }, { id: 1, n: 'أخ 1', w: 0 }, { id: 2, n: 'أخ 2', w: 0 }]; known(); route(HS().v?.slice(1)); step('replaceState', { v: hashOf(), p: HS().p }, hashOf()); draw(); };

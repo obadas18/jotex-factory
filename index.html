@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>التصنيع والتصبيغ</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#131c2e" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="التصنيع">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+function look(l) { document.documentElement.dataset.look = l; for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = l === 'dark' ? '#131c2e' : '#ffffff'; }
+try { const l = localStorage.getItem('fy-look'); if (l === 'dark' || l === 'light') look(l); } catch (e) {}
+</script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f6f7f9,#0b1220);--card:light-dark(#fff,#131c2e);--ink:light-dark(#14161a,#e6edf7);--ink2:light-dark(#454b56,#c2ccd9);--mut:light-dark(#5f6672,#93a2b8);
@@ -19,7 +23,7 @@
 --c1:light-dark(#b3476f,#d0587f);--c2:light-dark(#3b6fb5,#5b8fd6);--c3:light-dark(#b58a2e,#b98d34);--c4:light-dark(#7b8290,#8b97aa);
 --edge:light-dark(rgba(20,22,26,.16),rgba(255,255,255,.2));--sh:light-dark(0 1px 2px rgba(20,22,26,.04),0 0 transparent);
 --tube:light-dark(#d9cbb6,#8d8272);--tube2:light-dark(#c4b49c,#716859)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light],:root[data-look=light]{color-scheme:light}:root[data-theme=dark]:not([data-look=light]),:root[data-look=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-block:16px 160px}body{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Cairo,"Segoe UI",Tahoma,system-ui,sans-serif;overflow-x:clip}
@@ -115,7 +119,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .wb{height:8px;margin:7px 0 2px}.wb i{display:block;height:100%;border-radius:4px;background:var(--bad);opacity:.8}
 .cols{display:grid;gap:0 22px}
 /* التصبيغ */
-.who{margin-inline-start:auto;display:flex;background:var(--soft);border-radius:13px;padding:2px;flex:none}.who button{min-height:44px;min-width:48px;padding:0 13px;border-radius:10px;font-size:14px;font-weight:700;color:var(--mut)}.who button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,22,26,.1)}
+.bar #cfg{margin-inline:auto -8px;width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--ink2)}#cfg svg{width:24px;height:24px}
 .ro :is([data-a=new],[data-a=settle],[data-a=book],[data-a=kedit],[data-a=kclose],[data-a=rename],[data-a=shape],[data-a=medit],[data-a=unz],[data-a=team],[data-a=names],[data-a=rare],[data-a=fixb],.ask,nav .add){display:none!important}.ro :is([data-a=edit],[data-a=pickt]){cursor:default;pointer-events:none}.ro nav .w{grid-template-columns:repeat(3,minmax(0,1fr))}
 .strip{display:flex;gap:2px;height:14px;margin:9px 0 10px}.strip b{position:relative;overflow:hidden;border-radius:3px;min-width:3px;background:color-mix(in oklab,var(--k) 24%,var(--card));box-shadow:inset 0 0 0 1px var(--edge)}.strip b:first-child{border-start-start-radius:7px;border-end-start-radius:7px}.strip b:last-child{border-start-end-radius:7px;border-end-end-radius:7px}.strip i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--k);box-shadow:inset 0 0 0 1px var(--edge)}
 .strip b.no{background:repeating-linear-gradient(120deg,var(--line) 0 3px,var(--soft) 3px 8px)}.strip b.no i{display:none}.strip b.nil{background:var(--soft);box-shadow:none}.strip.b{height:30px;margin:16px 0 0}
@@ -136,7 +140,8 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .rem{position:sticky;top:-4px;z-index:3;margin-inline:-20px;padding:6px 20px 12px;background:var(--card);border-bottom:1px solid var(--line)}.rem>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.rem span{font-size:16px;font-weight:700;color:var(--ink2)}.rem strong{font-size:44px;font-weight:800;line-height:1.1;letter-spacing:-1px}.rem.over strong{color:var(--bad)}.rem p{font-size:14px;color:var(--mut)}.rem .old{display:flex;flex-wrap:wrap;gap:0 14px;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:-8px}.rem .old span{font-size:15px;white-space:nowrap}.rem .old b{color:var(--ac);font-weight:800}.rem .old button{min-height:44px;color:var(--ac);font-weight:800;font-size:15px}
 .cc{margin-top:16px;padding:8px 0 0;border-top:1px solid var(--line)}.cc .r{display:flex;align-items:center;justify-content:space-between;min-height:44px}.cc .r b{display:flex;align-items:center;font-size:17px;font-weight:800}.cc .r small{font-size:13px;color:var(--mut)}.cc>.fd{margin-top:0}.cc>.fd>.lb{position:absolute;opacity:0;pointer-events:none}.cc .g2 .fd{margin-top:10px}.cc .g2 .fig{min-height:46px;font-size:16px}.colr{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.colr .fd{margin:0}.colr .fd>.lb,.newrow .fd>.lb{display:none}.colr .fig{min-height:52px}.newrow .fd{margin:0;flex:1}.dl{min-height:44px;min-width:48px;padding:0 4px;text-align:end;color:var(--bad);font-weight:700;font-size:15px}.rem .ob{display:flex;gap:16px}.addc{width:100%;margin-top:18px;color:var(--ac)}.ph2{flex-wrap:nowrap;overflow-x:auto;padding:6px 4px;scrollbar-width:none}.ph2 .chip{flex:none}.hf{max-width:50%}
 .newrow+#found:empty{display:none}
-#as{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-block:6px 8px}#as span,#as small{font-size:14px;color:var(--mut)}#as small{font-weight:700}
+#as{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:560px;margin:auto;padding:4px 18px 0;font-size:15px;color:var(--mut)}#as b{color:var(--ink)}#as button{height:44px;padding:0 6px;font-size:15px;font-weight:800;color:var(--ac);flex:none}[hidden]#as,#n4[hidden]{display:none}
+.asm main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}.asm #toast{bottom:calc(132px + env(safe-area-inset-bottom))}
 .by{color:var(--mut)}.st .by{display:block;font-size:14px}.na{pointer-events:none;cursor:default}.colr.one{display:flex;align-items:center}.colr.one .tx{flex:1}button.grp.mv{border-radius:20px}.go svg{display:block}
 .chip.kd{flex-direction:column;justify-content:center;gap:0;padding:7px 6px;min-height:58px;line-height:1.35}.kd b{font-weight:800}.kd small{font-size:13px;font-weight:600;opacity:.78}
 .k3>:last-child{grid-column:1/-1}.ro1:active{background:none}
@@ -154,8 +159,10 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 nav{position:fixed;inset:auto 0 0;background:var(--card);box-shadow:0 -1px 0 var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
 nav .w{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:2px;align-items:center;height:70px;max-width:560px}
 nav button{height:56px;font-size:14px;font-weight:700;color:var(--mut);display:grid;place-items:center;align-content:center;gap:2px}
+body.own nav .w{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
 nav svg{width:24px;height:24px}nav button[aria-current=page]{color:var(--ink)}
 nav .add{background:var(--ac);color:var(--acx);width:auto;padding:0 20px;height:52px;border-radius:18px;font-size:16px;font-weight:800;display:flex;gap:7px}
+@media(max-width:379px){nav .w{padding-inline:10px}nav button{font-size:13px}nav .add{display:grid;gap:0;padding:0 10px;height:56px;font-size:13px}}
 /* sheet */
 #veil{position:fixed;inset:0;background:rgba(10,14,22,.42);z-index:9}
 #sh{position:fixed;inset:auto 0 0;margin:auto;max-width:600px;max-height:94%;background:var(--card);border-radius:26px 26px 0 0;z-index:10;display:flex;flex-direction:column;animation:up .22s cubic-bezier(.2,.8,.2,1)}
@@ -212,19 +219,20 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <button class="big1" id="lkb" hidden></button><button class="lk" id="lkx" hidden></button>
 <div class="msg" id="lkm" role="status"></div>
 </div>
-<div class="top"><div class="w bar"><img src="logo.png" alt=""><div><b>التصنيع والتصبيغ</b><small>JO TEX · تجربة</small></div><div class="who" role="group" aria-label="مين عم يشوف"><button id="me" data-a="who" data-v="me">أنا</button><button id="br" data-a="who" data-v="ro">إخواتي</button></div></div><div class="w" id="as" role="group" aria-label="عم تشوف متل مين" hidden></div></div>
+<div class="top"><div class="w bar"><img src="logo.png" alt=""><div><b>التصنيع والتصبيغ</b><small>JO TEX · تجربة</small></div><button id="cfg" data-a="cfg" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-2.800 1.170V21a2 2 0 1 1-4 0v-.090a1.650 1.650 0 0 0-2.880-1.080l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0-1.170-2.800H3a2 2 0 1 1 0-4h.090a1.650 1.650 0 0 0 1.080-2.880l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 2.800-1.170V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 2.880 1.080l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0 1.170 2.800H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/></svg></button></div></div>
 <main id="v"></main>
-<nav><div class="w">
+<nav><div id="as" role="status" hidden></div><div class="w">
 <button data-a="go" data-v="home" id="n1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 11 12 4l8 7v9h-5.500v-6h-5v6H4z"/></svg>الرئيسية</button>
 <button data-a="go" data-v="yarn" id="n2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21V10l6 4v-4l6 4V4h5v17z"/></svg>المصانع</button>
 <button data-a="go" data-v="dye" id="n3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3c3.800 4.500 6 7.600 6 10.700a6 6 0 0 1-12 0C6 10.600 8.200 7.500 12 3z"/></svg>المصابغ</button>
+<button data-a="team" id="n4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.900a3.500 3.500 0 0 1 0 6.200M18 14.600c2.100.8 3.500 2.800 3.500 5.400"/></svg>إخواتي</button>
 <button class="add" data-a="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>تسجيل</button>
 </div></nav>
 <div id="veil" data-a="close" hidden></div>
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js"></script>
-<script src="gate.js"></script>
+<script src="logic.js?v2"></script>
+<script src="gate.js?v2"></script>
 </body>
 </html>

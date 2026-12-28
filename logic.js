@@ -126,7 +126,9 @@ const total = s => {
    الكسر (0.5) ما بيضيع: بيضل «رصيد كسور» عند نفس المصبغة، وبيبيّن لما ينفتح الإذن اللي بعده. use = كيلوات دخلت من هالرصيد بهالتشكيل.
    كيلو أو أكتر بلا لون: rest = left (باقي بدو تشكيل) أو diff (فرق وزن وخلص)، وبلا جواب بتنسأل */
 const whole = kg => Math.floor(kg + 1e-6);
-function spread(kg, sum, rest, use = 0) {
+// lim: من كم كيلو بنسأل. من كيلو لتحت الحد بتنحسب فرق وزن لحالها (rest = auto إذا انحفظت هيك، بلا جواب منه)
+function spread(kg, sum, rest, use = 0, lim = 1) {
+  if (rest === 'auto') rest = 'diff'; else if (!rest && lim > 1 && sum && whole(kg) + use - sum < lim) rest = 'diff';
   if (!sum) return { left: kg, diff: 0, frac: 0, ask: false };
   const l = r2(whole(kg) + use - sum), over = r2(sum - kg - use);
   if (l < 0) return { left: 0, diff: -over, frac: 0, ask: false };           // الألوان أكتر من الإذن
@@ -141,7 +143,7 @@ function dye(db, m) {
     const f = D.filter(z => z.v === 'fix' && !z.back && z.c === x.id), fix = add(f, 'kg'), gone = g(x.id), need = Math.max(0, r2(x.kg - gone)), a = add(x.r, 'a'), gk = add(x.r, 'k'), open = Math.max(0, r2(need - Math.max(a, gk))), done = x.r.length > 0 && open <= Math.max(30, need * .05);
     return { x, a, gk, k: r2(gk - fix), fix, gone, need, open, n: add(x.r, 'n') - add(f, 'n'), rem: done ? 0 : open, st: !x.r.length ? gone && !need ? 'gone' : 'wait' : done ? 'done' : 'part' };
   });
-  const sum = add(c.map(c => c.x), 'kg'), has = c.length > 0, sp = has ? spread(base, sum, y.rest, y.use) : { left: base, diff: 0, frac: 0, ask: false }, all = has && c.every(c => c.st === 'done' || c.st === 'gone');
+  const sum = add(c.map(c => c.x), 'kg'), has = c.length > 0, sp = has ? spread(base, sum, y.rest, y.use, db.lim) : { left: base, diff: 0, frac: 0, ask: false }, all = has && c.every(c => c.st === 'done' || c.st === 'gone');
   if (all && sp.ask) Object.assign(sp, { diff: sp.left, left: 0, ask: false }); // رجع كله قبل ما ينسأل: الفرق خلص
   const a = add(c, 'a'), gk = add(c, 'gk'), fix = add(c, 'fix'), sent = has ? Math.max(0, r2(Math.min(sum + sp.left, base + (y.use || 0)) - add(c, 'gone'))) : base, wait = r2(add(c.filter(c => c.st === 'wait'), 'need') + (has ? sp.left : 0));
   const tot = Math.max(0, r2(sent - Math.max(a, gk)), Math.min(wait, sent)), done = has ? !sp.left && (all || (!wait && tot <= Math.max(30, sent * .02))) : !base;

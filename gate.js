@@ -2,6 +2,7 @@
    ENDPOINT فاضي = نسخة تجربة: أرقام مخترعة من sample.js وكلمة مرور للتجربة. كلمة مرور جوّا صفحة عامة ما بتحمي شي، فلا تحط هون أي رقم حقيقي.
    لما يخلص الربط: حط رابط السيرفر بـ ENDPOINT. الصفحة بتبعتله {pin}، وهو بيفحص كلمة المرور وبيرجّع {ok: true, data}. وقتها sample.js ما بينقرا. */
 const ENDPOINT = '';
+const VER = document.currentScript.src.replace(/^[^?]*/, ''); // نفس رقم النسخة على كل الملفات، لحتى ما يختلط قديم بجديد
 {
   const TRIAL = '1234', MIN = 4, MAX = 8, KEY = 'jotex-factory-lock', AWAY = 5 * 60e3; // AWAY: إذا غابت الصفحة أكتر من 5 دقايق بتنقفل
   const $ = id => document.getElementById(id), lock = $('lock'), msg = t => $('lkm').textContent = t || '';
@@ -10,7 +11,7 @@ const ENDPOINT = '';
   let code = '', busy = false, started = false, left = 0, asking = 0;
 
   /* ---------- البيانات ---------- */
-  const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
+  const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + VER; s.onload = ok; s.onerror = no; document.body.append(s); });
   // بيرجّع true إذا كلمة المرور صح، وبيجهّز البيانات. أول مرة بس
   async function check(pin) {
     if (!ENDPOINT) { if (pin !== TRIAL) return 'bad'; if (!started) await script('sample.js'); return true; }
