@@ -8,14 +8,18 @@ const ago = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.ge
 
 const byTime = (a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.id - b.id;
 // خام إله وزنين: kg وزن المصنع، dw وزن المصبغة (بيضل فاضي إذا مو معروف)، uw = 1 إذا حساب المصنع على وزن المصبغة. التشكيل دايماً على وزن المصبغة إذا موجود
-const dyeKg = m => m.dw || m.kg, accKg = m => m.uw && m.dw ? m.dw : m.kg;
+// yk: وزن الخيط المحسوب على المصنع إذا غير وزن الخام (متل برنامج حساباته)، والخام الحقيقي بيضل kg
+const dyeKg = m => m.dw || m.kg, accKg = m => m.yk || (m.uw && m.dw ? m.dw : m.kg);
+// الحساب بيبدا من يوم from برصيد بداية. اللي قبله (أو old بلا تاريخ) بيضل للعرض، وskip مو محسوب بقرار. التصبيغ والمصادر ما إلهن علاقة
+let FROM = '';
+const old = m => m.k !== 'O' && !!(m.d ? FROM && m.d < FROM : m.old), off = m => !!m.skip || old(m);
 const partOf = (m, t) => {
   if (!m.parts) return m.t === t ? accKg(m) : null;
   const i = m.parts.findIndex(p => p.t === t); if (i < 0) return null; if (accKg(m) === m.kg) return m.parts[i].kg;
-  const w = p => r2(p.kg * m.dw / m.kg); // الفرق بيتوزّع على الخيوط بنفس النسبة، والأخير بياخد الباقي
-  return i < m.parts.length - 1 ? w(m.parts[i]) : r2(m.dw - m.parts.slice(0, -1).reduce((s, p) => s + w(p), 0));
+  const K = accKg(m), w = p => r2(p.kg * K / m.kg); // الفرق بيتوزّع على الخيوط بنفس النسبة، والأخير بياخد الباقي
+  return i < m.parts.length - 1 ? w(m.parts[i]) : r2(K - m.parts.slice(0, -1).reduce((s, p) => s + w(p), 0));
 };
-const touches = (m, f, t) => m.k === 'D' ? false : m.k === 'Y' ? m.t === t && (m.f === f || m.tf === f) : m.f === f && (m.k === 'T' ? m.lines.some(l => l.t === t) : partOf(m, t) !== null);
+const touches = (m, f, t) => m.k === 'D' || off(m) ? false : m.k === 'Y' ? m.t === t && (m.f === f || m.tf === f) : m.f === f && (m.k === 'T' ? m.lines.some(l => l.t === t) : partOf(m, t) !== null);
 
 // حساب مصنع بنوع خيط واحد. الباقي = أول المدة + الخيط اللي راح − الخام اللي رجع، والهالك جوّاته لحد الترصيد
 function account(db, f, t, list) {
@@ -61,21 +65,21 @@ function split(kg, list) {
 function ledger(db, f, t) {
   const F = f ? [f] : db.F.map(x => x.id), ac = Object.fromEntries(F.map(x => [x, account(db, x, t)])); let bal = 0;
   return db.M.filter(m => F.some(x => touches(m, x, t))).sort(byTime).map(m => {
-    const o = { m, t, inn: 0, out: 0, adj: 0, mv: 0 };
-    if (m.k === 'T') { const s = ac[m.f].settle[m.id]; o.adj = r2(s.now - s.was); } else if (m.k === 'R') o.out = partOf(m, t); else if (m.k !== 'Y') o.inn = m.kg;
+    const o = { m, t, op: 0, inn: 0, out: 0, adj: 0, mv: 0 };
+    if (m.k === 'T') { const s = ac[m.f].settle[m.id]; o.adj = r2(s.now - s.was); } else if (m.k === 'R') o.out = partOf(m, t); else if (m.k === 'O') o.op = m.kg; else if (m.k !== 'Y') o.inn = m.kg;
     else if (m.tf && F.includes(m.f) && F.includes(m.tf)) o.mv = m.kg; else if (F.includes(m.f)) o.out = m.kg; else o.inn = m.kg;
-    o.bal = bal = r2(bal + o.inn - o.out + o.adj); return o;
+    o.bal = bal = r2(bal + o.op + o.inn - o.out + o.adj); return o;
   });
 }
 function between(rows, from, to) {
   const l = rows.filter(x => (!from || x.m.d >= from) && (!to || x.m.d <= to)), open = from ? rows.filter(x => x.m.d < from).at(-1)?.bal || 0 : 0;
-  return { rows: l, open, inn: add(l, 'inn'), out: add(l, 'out'), adj: add(l, 'adj'), close: l.length ? l.at(-1).bal : open };
+  return { rows: l, op: add(l, 'op'), open: r2(open + add(l, 'op')), inn: add(l, 'inn'), out: add(l, 'out'), adj: add(l, 'adj'), close: l.length ? l.at(-1).bal : open };
 }
 const typesOf = (db, f) => db.T.filter(t => db.M.some(m => touches(m, f, t.id)));
 // مجموع الخيط الرايح حسب المصدر. المصدر ما بيقسم رصيد المصنع
 function sources(db, f, t) {
   const o = {};
-  for (const m of db.M) if (m.k === 'S' && (!f || m.f === f) && (!t || m.t === t)) { const x = o[m.p || 0] ||= { p: m.p || 0, kg: 0, n: 0, c: 0, z: 0 }; x.kg = r2(x.kg + m.kg); x.n += m.n || 0; x.c++; if (!m.kg) x.z++; }
+  for (const m of db.M) if (m.k === 'S' && (!f || (m.f === f && !off(m))) && (!t || m.t === t)) { const x = o[m.p || 0] ||= { p: m.p || 0, kg: 0, n: 0, c: 0, z: 0 }; x.kg = r2(x.kg + m.kg); x.n += m.n || 0; x.c++; if (!m.kg) x.z++; }
   return Object.values(o).sort((a, b) => b.kg - a.kg);
 }
 // الوصل مكرر إذا نفس الرقم ونفس المصدر. إذا المصدر مو معروف بواحد منهن منقول «ممكن»
@@ -86,7 +90,7 @@ function twins(db, m) {
 }
 // تثبيت الخيط عند المصدر: K = {id, p مصدر, t خيط, d, kg, close: {d, note}}. كل وصل بيحمل رقم تثبيته b
 const openOf = (db, p, t) => db.K.filter(k => !k.close && k.p === p && k.t === t).sort(byTime)[0];
-function link(db) { // الوصل بيضل على تثبيته، واللي بلا تثبيت بينزل على أقدم واحد مفتوح لنفس المصدر والخيط
+function link(db) { FROM = db.from || ''; // الوصل بيضل على تثبيته، واللي بلا تثبيت بينزل على أقدم واحد مفتوح لنفس المصدر والخيط
   for (const m of db.M) if (m.k === 'S' || (m.k === 'Y' && m.to === 'src')) { // والخيط اللي طلع للمورّد بينزاد على نفس التثبيت
     const k = m.b && db.K.find(k => k.id === m.b);
     if (!k || k.p !== (m.p || 0) || k.t !== m.t) { const o = m.p && !m.x && openOf(db, m.p, m.t); // x: وصل قديم من الملف ما بينزل على تثبيت جديد
@@ -149,6 +153,27 @@ function dye(db, m) {
   const tot = Math.max(0, r2(sent - Math.max(a, gk)), Math.min(wait, sent)), done = has ? !sp.left && (all || (!wait && tot <= Math.max(30, sent * .02))) : !base;
   return { m, y, c, sum, ...sp, base, D, back: add(out.filter(x => x.v === 'back'), 'kg'), move: add(out.filter(x => x.v === 'move'), 'kg'), fix, a, k: add(c, 'k'), n: add(c, 'n'), sent, rem: !has ? base : done ? 0 : tot, st: done ? fix ? 'in' : 'done' : has ? 'in' : 'wait', pct: sent ? Math.min(100, a / sent * 100) : 0 };
 }
+// هالك المصبغة لإذن: خام وصل مقابل جاهزه (مع الدرجة التانية). سالب = زيادة. هاد غير هالك الخيط تبع الترصيد.
+// الإذن الخالص على مجموعه كله متل التسكير. والخام بينكتب مرة وحدة مع أول وصول، فإذا الفرق أكبر من FAR بالمية منفوت لون لون، وبعدها وصول وصول،
+// واللي فرقه لسا كبير (جاهزه ما كمل، أو خامه مكتوب بمحل تاني) بينذكر لحاله وما بينحسب
+const FAR = 10;
+function loss(p) {
+  const far = (a, k) => a <= 0 || Math.abs(a - k) > a * FAR / 100, miss = []; let a = 0, k = 0;
+  const S = p.c.filter(c => c.a || c.gk), A = add(S, 'a'), K = add(S, 'gk');
+  if (p.st === 'done' && A > 0 && !far(A, K)) { a = A; k = K; }
+  else for (const c of S) {
+    if (!far(c.a, c.gk)) { a += c.a; k += c.gk; continue; }
+    const G = []; for (const x of c.x.r.slice().sort(byTime)) { if (x.a || !G.length) G.push({ a: x.a || 0, k: 0 }); G.at(-1).k += x.k || 0; } // كل خام مع الجاهز اللي إجا بعده
+    let m = 0; for (const g of G) if (far(g.a, g.k)) m += g.a - g.k; else { a += g.a; k += g.k; }
+    if (r2(m)) miss.push({ n: c.x.n, kg: r2(m) });
+  }
+  a = r2(a); const z = r2(a - k); return { a, k: r2(k), z, pct: a ? z / a * 100 : null, miss };
+}
+// مجموع كذا إذن: الهالك لحاله، والزيادة لحالها، والصافي بيناتهن
+function losses(l) {
+  const L = l.map(loss), C = L.filter(x => x.pct !== null), up = C.filter(x => x.z > 0), dn = C.filter(x => x.z < 0), a = add(C, 'a'), z = add(C, 'z');
+  return { n: C.length, a, up: add(up, 'z'), nu: up.length, dn: r2(-add(dn, 'z')), nd: dn.length, z, pct: a ? z / a * 100 : null, miss: L.filter(x => x.miss.length).length };
+}
 const isPermit = m => (m.k === 'R' && !m.z && !m.to) || (m.k === 'D' && m.v === 'move'); // z: إذن قديم، تصبيغه مو معروض
 const permits = db => db.M.filter(isPermit).map(m => dye(db, m));
 // رصيد الكسور عند المصبغة من باقي الأذونات (بلا الإذن المفتوح)
@@ -159,4 +184,4 @@ function shape(kg, list, use = 0) {
   const ws = list.map((x, i) => i === fill ? l : x.kg || 0);
   return { ws, fill, got, left: l, sum: r2(got + (fill >= 0 ? l : 0)), empty: fill >= 0 ? 0 : empty.length };
 }
-if (typeof module !== 'undefined') module.exports = { r2, iso, ago, sources, twins, openOf, link, booking, unkPart, setYarn, yarnName, yarnOf, hits, exact, account, before, sum, typesOf, plain, total, byTime, partOf, split, whole, spread, dye, permits, carry, shape, ledger, between, isPermit, dyeKg, accKg };
+if (typeof module !== 'undefined') module.exports = { r2, iso, ago, sources, twins, openOf, link, booking, unkPart, setYarn, yarnName, yarnOf, hits, exact, account, before, sum, typesOf, plain, total, byTime, partOf, split, whole, spread, dye, permits, carry, shape, ledger, between, loss, losses, isPermit, dyeKg, accKg, off, old };
