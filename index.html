@@ -129,11 +129,10 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 /* التصبيغ */
 .bar #cfg{margin-inline:auto -8px;width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--ink2)}#cfg svg{width:24px;height:24px}
 .ro :is([data-a=new],[data-a=settle],[data-a=book],[data-a=kedit],[data-a=kclose],[data-a=rename],[data-a=shape],[data-a=medit],[data-a=unz],[data-a=team],[data-a=names],[data-a=rare],[data-a=fixb],.ask,nav .add){display:none!important}.ro :is([data-a=edit],[data-a=pickt]){cursor:default;pointer-events:none}.ro nav .w{grid-template-columns:repeat(3,minmax(0,1fr))}
-.strip{display:flex;gap:2px;height:14px;margin:9px 0 10px}.strip b{position:relative;overflow:hidden;border-radius:3px;min-width:3px;background:color-mix(in oklab,var(--k) 24%,var(--card));box-shadow:inset 0 0 0 1px var(--edge)}.strip b:first-child{border-start-start-radius:7px;border-end-start-radius:7px}.strip b:last-child{border-start-end-radius:7px;border-end-end-radius:7px}.strip i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--k);box-shadow:inset 0 0 0 1px var(--edge)}
-.strip b.no{background:repeating-linear-gradient(120deg,var(--line) 0 3px,var(--soft) 3px 8px)}.strip b.no i{display:none}.strip b.nil{background:var(--soft);box-shadow:none}.strip.b{height:30px;margin:16px 0 0}
+.pm .r+.ft{margin-top:5px}.pm .r+.cols2{margin-top:9px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--k);box-shadow:inset 0 0 0 1px var(--edge);margin-inline-end:8px;vertical-align:-1px;flex:none}
 .mv .go{color:var(--ac);font-weight:700;font-size:16px;min-height:44px;display:grid;place-items:center;padding-inline:6px}.list.one{grid-template-columns:minmax(0,1fr)}
-.dhs{display:grid;margin-top:12px;max-width:640px}.dhs button{padding:9px 0 0;border-top:1px solid var(--line);text-align:start}.dhs:has([aria-pressed=true]) [aria-pressed=false]{opacity:.5}.dhs .r{display:flex;justify-content:space-between;align-items:baseline}.dhs b{font-size:16px;font-weight:600}.dhs strong{font-size:20px;font-weight:700}.dhs .strip{margin-top:5px}
+.dhs{display:grid;margin-top:12px;max-width:640px}.dhs button{padding:11px 0;border-top:1px solid var(--line);text-align:start}.dhs:has([aria-pressed=true]) [aria-pressed=false]{opacity:.5}.dhs .r{display:flex;justify-content:space-between;align-items:baseline}.dhs b{font-size:16px;font-weight:600}.dhs strong{font-size:20px;font-weight:700}
 .fracs{margin-top:8px;max-width:640px}.frac{display:flex;align-items:baseline;gap:8px;width:100%;min-height:44px;text-align:start;font-size:15px;color:var(--ink2);padding-block:9px}.frac b{font-size:17px;font-weight:700;color:var(--ac)}.frac span{flex:none}.frac small{font-size:13px;color:var(--mut)}.fracs .frac{justify-content:space-between}
 .eq .min dt{font-size:14px;color:var(--mut)}.eq .min dd{font-size:15px;font-weight:500;color:var(--ink2)}
 .ask{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.ask b{display:block;font-size:16px;margin-bottom:9px}.ask .chip{font-size:15px;padding:6px 8px;text-align:center;line-height:1.35}
@@ -244,7 +243,7 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js?v6"></script>
-<script src="gate.js?v6"></script>
+<script src="logic.js?v7"></script>
+<script src="gate.js?v7"></script>
 </body>
 </html>
