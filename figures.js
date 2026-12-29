@@ -32,7 +32,7 @@
   }
 
   function build(c, over) {
-    over = over || {}; const db = plain(c.rec, over), add = [], fix = [], gone = [], held = (c.wait || []).map(w => typeof w === 'string' ? { k: w } : w), wait = new Set([...held.map(w => w.k), ...Object.keys(over).map(k => k.replace(/^NM_/, '')).flatMap(k => ['S' + k, 'R' + k])]);
+    over = over || {}; const xl = +c.xl || 0, db = plain(c.rec, over), add = [], fix = [], gone = [], held = (c.wait || []).map(w => typeof w === 'string' ? { k: w } : w), wait = new Set([...held.map(w => w.k), ...Object.keys(over).map(k => k.replace(/^NM_/, '')).flatMap(k => ['S' + k, 'R' + k])]);
     for (const k in over) { const m = /^NY_/.test(k) && over[k] && JSON.parse(over[k]); if (m) wait.add('R' + m.r); }
     const name = (l, id) => { const x = (l || []).find(x => x.id === id); return x ? nm(x.n) : ''; }, type = id => { const t = db.T.find(x => x.id === id); return t && !t.u ? nm(t.no || t.nm || t.n) : ''; };
     const SAME = db.same || {}, real = t => { const a = SAME[txt(t)] || LINK.same(t, db.T); return a && db.T.some(x => !x.u && nm(x.no) === nm(a)) ? a : t; }, no = m => nm(m.tno) || type(m.t);
@@ -43,6 +43,18 @@
     for (const n in votes) know[n] = +Object.keys(votes[n]).sort((a, b) => votes[n][b] - votes[n][a])[0]; for (const m of R) if (m.buy && !(nm(m.buy) in know)) know[nm(m.buy)] = 0; for (const f of db.F) know[nm(f.n)] = f.id;
     const got = (l, n, mk) => { let x = l.find(x => nm(x.n) === nm(n)); if (!x && txt(n)) { x = Object.assign({ id: hash(mk + nm(n)), n: txt(n) }); l.push(x); } return x ? x.id : 0; };
     const fac = n => know[nm(n)] ?? (know[nm(n)] = got(db.F, n, 'F')), yarn = t0 => { const t = real(t0), x = db.T.find(x => !x.u && nm(x.no || x.nm || x.n) === nm(t)); if (x) return x.id; const id = got(db.T, t, 'T'), y = db.T.find(x => x.id === id); if (y && t.includes('/')) y.no = txt(t); return id; };
+    c = Object.assign({}, c, { permits: c.permits.flatMap(x => {
+      const ds = /^\d+(\+\d+)+$/.test(x.doc) ? x.doc.split('+') : null; if (!ds) return [x]; const bare = d => txt(d).replace(/^0+(?=\d)/, ''), H = m => { const y = db.Y.find(y => y.r === m.id); return name(db.H, (y && y.dh) || m.dh) || name(db.H, m.dh); };
+      const J = (db.J || []).filter(j => j.k === 'R').map(j => j.m.map(id => R.find(m => m.id === id)).filter(Boolean)).find(l => l.length >= ds.length && ds.every(d => l.some(m => bare(m.doc) === d)));
+      const ms = ds.map(d => (J || R).filter(m => bare(m.doc) === d && (H(m) === nm(x.dh) || name(db.H, m.dh) === nm(x.dh))).sort((a, b) => Math.abs(Date.parse(a.d) - Date.parse(x.d)) - Math.abs(Date.parse(b.d) - Date.parse(x.d)))[0]);
+      const W = held.find(w => w.was && w.was.mg && txt(w.was.doc) === txt(x.doc)); if (W) W.was.mg.forEach((g, i) => { ms[i] = R.find(m => txt(m.id) === txt(g.id)); });
+      else if (ms.some(m => !m)) { const l = (db.J || []).filter(j => j.k === 'R').map(j => j.m.map(id => R.find(m => m.id === id)).filter(Boolean).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.id - b.id)).find(l => l.length === ds.length && l.some(m => ds.includes(bare(m.doc)))); if (l) l.forEach((m, i) => { ms[i] = m; }); }
+      const ok = ms.filter(Boolean); if (!ok.length || (!W && ok.length < ms.length) || new Set(ok).size < ok.length) return [x];
+      const cs = ms.map((m, i) => (m ? (db.Y.find(y => y.r === m.id) || { c: [] }).c : (W.was.c || []).filter(b => W.was.mg[i].ci.map(txt).includes(txt(b.id)))).map(b => ({ b }))), at = x.c.map(() => -1); let last = 0;
+      for (const same of [(a, b) => key(a.n) === key(b.n) && near(a.kg, b.kg), (a, b) => key(a.n) === key(b.n)]) x.c.forEach((a, i) => { if (at[i] >= 0) return; for (let j = 0; j < cs.length; j++) { const h = cs[j].find(q => !q.t && same(a, q.b)); if (h) { h.t = 1; at[i] = j; return; } } });
+      const fn = m => { const f = db.F.find(f => f.id === m.f); return m.buy || (f ? f.n : ''); };
+      return ms.map((m, j) => m && Object.assign({}, x, { doc: txt(m.doc), f: fn(m), kg: m.kg, d: m.d, hf: '', c: x.c.filter((a, i) => { if (at[i] >= 0) last = at[i]; return (at[i] >= 0 ? at[i] : last) === j; }).map(a => a.m === x.doc ? Object.assign({}, a, { m: txt(m.doc) }) : a) })).filter(Boolean);
+    }) });
     const pair = (xs, ms, tests) => { const a = new Map([...mine].filter(([x, m]) => m && xs.includes(x))), used = new Set(a.values()); for (const t of tests) for (const x of xs) { if (a.has(x)) continue; const h = ms.filter(m => !used.has(m) && t(x, m)); if (h.length) { a.set(x, h[0]); used.add(h[0]); } } return { a, used }; };
     const mine = new Map(), was = k => held.filter(w => w.k[0] === k && w.was); for (const w of was('S')) { const x = c.slips.find(x => !mine.has(x) && txt(x.doc) === txt(w.was.doc) && near(x.kg, w.was.kg) && (w.was.doc || x.d === w.was.d)); if (x) mine.set(x, 0); }
     for (const w of was('R')) { const x = c.permits.find(x => !mine.has(x) && nm(x.dh) === nm(w.was.dh) && txt(x.doc) === txt(w.was.doc) && (near(x.kg, w.was.kg) || fac(x.f) === fac(w.was.f))); if (x) mine.set(x, R.find(m => 'R' + m.id === w.k) || 0); }
@@ -82,7 +94,7 @@
     }
     for (const m of R) if (!m.z && !p.used.has(m) && m.dh && !wait.has('R' + m.id)) gone.push('R' + m.id);
     db.next = Math.max(...[...['M', 'Y', 'K', 'F', 'T', 'P', 'H'].flatMap(k => (db[k] || []).map(x => x.id)), ...db.Y.flatMap(y => y.c.flatMap(c => [c.id, ...c.r.map(r => r.id)])), 0].filter(x => x < BY)) + 1;
-    return { db, add, fix, gone, old, at: c.at };
+    return { db, add, fix, gone, old, at: c.at, xl };
   }
   const guess = (db, f) => { const l = db.M.filter(m => m.k === 'R' && m.f === f && !m.parts && m.t).sort((a, b) => a.d < b.d ? 1 : -1); return l.length ? l[0].t : (db.T.find(t => t.u) || db.T[0] || {}).id; };
   return { open, records, plain, build };

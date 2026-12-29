@@ -35,6 +35,19 @@
     }
     return next;
   }
+  /* إذنين مدموجين بالتطبيق (db.J) = سطر واحد بالإكسل: مفتاح الأول بيحمل الكل (157+158، 1e3+500، والألوان كلها)، والتاني بيقول وين صار (in).
+     mg بتقول شو لكل واحد لحاله، حتى الفك يرجّع كل شي لإذنه. برنامج لابتوب أقدم من 10 ما بيعرفها، فبيضلوا سطرين لحد ما يتركّب */
+  const uniq = (l, s) => [...new Set(l.map(txt).filter(Boolean))].join(s);
+  function groups(db, o) {
+    for (const j of db.J || []) {
+      if (j.k !== 'R') continue; const l = j.m.map(id => (db.M || []).find(m => m.id === id)).filter(m => m && m.k === 'R' && !m.z).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.id - b.id), u = l.map(m => o['R' + m.id]); if (u.length < 2 || u.some(x => !x || x.in || x.mg || x.dh !== u[0].dh || !x.doc)) continue;
+      const raw = m => m.w ? 'w' + m.w : (m.parts || [m]).map(p => p.t).join('+'); if (l.some(m => m.buy || raw(m) !== raw(l[0]))) continue;
+      const ex = x => x.kx || String(x.kg), dw = u.some(x => x.dw), of = x => x.dw || x.kg, k0 = 'R' + l[0].id;
+      o[k0] = { ...u[0], doc: u.map(x => x.doc).join('+'), f: uniq(u.map(x => x.f), ' + '), mc: uniq(u.map(x => x.mc), '+'), hf: uniq(u.map(x => x.hf), '+'), d: u.map(x => x.d).sort().pop(), kg: num(u.reduce((s, x) => s + x.kg, 0)), kx: u.map(ex).join('+'), dw: dw ? num(u.reduce((s, x) => s + of(x), 0)) : 0, dx: dw ? u.map(x => x.dx || String(of(x))).join('+') : '', c: u.flatMap(x => x.c), mg: u.map(x => ({ id: x.id, doc: x.doc, f: x.f, mc: x.mc, hf: x.hf, d: x.d, kg: x.kg, kx: x.kx, ci: x.c.map(c => c.id) })) };
+      u.slice(1).forEach(x => { o['R' + x.id] = { ...x, in: k0 }; });
+    }
+    return o;
+  }
   /* سجل الحركات: كل تسجيل بخاناته وبأسمائه، متل ما بيبيّن بالتطبيق. key مفتاح التسجيل (NM_12)، j نصه، db للأسماء */
   function describe(key, j, db) {
     const x = JSON.parse(j), g = key[1], N = (l, id) => { const z = (db[l] || []).find(z => z.id === id); return z ? txt((z.s || z).n) : ''; }, cn = db.cn || {}, col = n => txt(cn[n] || n), nn = v => v === undefined || v === null || v === '' ? '' : num(v);
@@ -58,18 +71,26 @@
     } else if (g === 'K') { Object.assign(o, { g: x.close ? 'تثبيت خيط، مصفّى' : 'تثبيت خيط', p: N('P', x.p), t: T(x.t), kg: nn(x.kg) }); add('رقم التثبيت', x.id); if (x.close) { add('تصفّى بتاريخ', txt(x.close.d)); add('ملاحظة التصفية', txt(x.close.note)); } }
     else if (g === 'Z') Object.assign(o, { g: 'تصفير رصيد الكسور', h: N('H', x.dh), kg: nn(x.kg) });
     else if ('FTPH'.includes(g)) { const z = x.s || x; Object.assign(o, { g: { F: 'اسم مصنع', T: 'نوع خيط', P: 'اسم مصدر', H: 'اسم مصبغة' }[g], [{ F: 'f', T: 't', P: 'p', H: 'h' }[g]]: txt(z.n), no2: g === 'T' ? txt(z.no) : '' }); if (x.s) add('اسمه بالإكسل', txt(x.n)); if (x.del) add('الحالة', 'مخفي'); }
+    else if (key === 'NX_J') { const k = x.length && x.every(j => j.k === 'S') ? 'S' : 'R'; o.g = k === 'S' ? 'دمج وصولات' : 'دمج أذونات'; o.no = x.map(j => (j.m || []).map(id => txt(((db.M || []).find(m => m.id === id) || {}).doc) || 'بلا رقم').join('+')).join('، '); }
     else o.g = { NX_W: 'أسماء الخام', NX_C: 'قائمة الألوان', NX_CX: 'ألوان مخفية', NX_cn: 'أسماء الألوان' }[key] || 'إعداد';
     return o;
   }
   const FIELDS = [['g', 'النوع'], ['d', 'التاريخ'], ['no', 'الرقم'], ['f', 'المصنع'], ['h', 'المصبغة أو لمين'], ['p', 'المصدر'], ['t', 'الصنف'], ['no2', 'النمرة'], ['kg', 'الوزن'], ['n', 'العلب'], ['hf', 'الحافظة'], ['mc', 'الماكينة'], ['fd', 'وصل المصنع'], ['note', 'الملاحظة']];
+  function joinLine(was, now, db, x) {
+    const A = JSON.parse(was || '[]'), B = JSON.parse(now || '[]'), id = j => j.k + (j.m || []).slice().sort().join(), a = new Set(A.map(id)), b = new Set(B.map(id)), add = B.filter(j => !a.has(id(j))), off = A.filter(j => !b.has(id(j))), l = add.length ? add : off; if (!l.length) return null;
+    const ms = l.flatMap(j => (j.m || []).map(i => (db.M || []).find(m => m.id === i)).filter(Boolean)), N = (k, i) => { const z = (db[k] || []).find(z => z.id === i); return z ? txt((z.s || z).n) : ''; }, nos = l => l.map(j => (j.m || []).map(i => txt(((db.M || []).find(m => m.id === i) || {}).doc) || 'بلا رقم').join('+')).join('، ');
+    const w = l[0].k === 'S' ? 'وصولات' : 'أذونات', kg = m => txt(m.doc || 'بلا رقم') + ': ' + num(m.kg) + ' كغ';
+    return { g: (add.length ? 'دمج ' : 'فك دمج ') + w, d: ms.length ? ms.map(m => m.d).sort().pop() : '', no: nos(l), f: uniq(ms.map(m => N('F', m.f)), ' + '), h: uniq(ms.map(m => N('H', m.dh)), ' + '), t: '', kg: num(ms.reduce((s, m) => s + (+m.kg || 0), 0)), more: ms.map(kg).join('، '), a: add.length ? 'جديد' : 'حذف', ch: add.length && off.length ? 'كان: ' + nos(off) : '', x: x || '', j: now || was };
+  }
   function line(key, was, now, db, x) {
-    if (!was && !now || was === now) return null; const bare = j => key[1] !== 'Y' || !j ? j : JSON.stringify(JSON.parse(j), (k, v) => k === 'r' && Array.isArray(v) ? undefined : v); if (was && now && bare(was) === bare(now)) return null;
+    if (!was && !now || was === now) return null; if (key === 'NX_J') return joinLine(was, now, db, x); const bare = j => key[1] !== 'Y' || !j ? j : JSON.stringify(JSON.parse(j), (k, v) => k === 'r' && Array.isArray(v) ? undefined : v); if (was && now && bare(was) === bare(now)) return null;
     const b = describe(key, now || was, db), a = was && now ? describe(key, was, db) : null, ch = [], say = v => v === undefined || v === '' ? 'فاضي' : v;
     if (a) { for (const [k, n] of FIELDS) if (say(a[k]) !== say(b[k])) ch.push(`${n}: كان ${say(a[k])}، صار ${say(b[k])}`); const A = Object.fromEntries(a.more), B = Object.fromEntries(b.more); for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (say(A[k]) !== say(B[k])) ch.push(`${k}: كان ${say(A[k])}، صار ${say(B[k])}`); }
     return { ...b, a: !was ? 'جديد' : !now ? 'حذف' : 'تعديل', more: b.more.map(([n, v]) => `${n}: ${v}`).join('، '), ch: ch.join(' | '), x: x || '', j: now || was };
   }
   function create(cfg) {
-    const F = cfg.figs, NAME = cfg.name || 'jotex-excel', FIG = NAME + '-fig', S = Object.assign({ last: null, old: {}, q: [], pend: [], n: 0, recs: null, over: {}, was: {}, figrev: 0, next: 0, err: '', lap: 0, me: null }, JSON.parse(cfg.store.getItem(NAME) || '{}')); let fly = false;
+    const F = cfg.figs, NAME = cfg.name || 'jotex-excel', FIG = NAME + '-fig', S = Object.assign({ last: null, old: {}, q: [], pend: [], n: 0, recs: null, over: {}, was: {}, figrev: 0, next: 0, err: '', lap: 0, me: null, xl: 0 }, JSON.parse(cfg.store.getItem(NAME) || '{}')); let fly = false;
+    const all = db => S.xl >= 10 ? groups(db, follow(S, units(db))) : follow(S, units(db));
     const keep = () => cfg.store.setItem(NAME, JSON.stringify(S));
     const post = async o => (await (cfg.fetch || fetch)(cfg.url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: cfg.pin, key: cfg.key, who: cfg.who, ph: cfg.ph || '' }, o)) })).json();
     const wiped = async () => { const lost = S.q.length; if (cfg.wipe) await cfg.wipe(lost); for (const n of [NAME, FIG]) cfg.store.removeItem ? cfg.store.removeItem(n) : cfg.store.setItem(n, '{}'); Object.assign(S, { last: null, old: {}, q: [], pend: [], recs: null, over: {}, figrev: 0, next: 0, err: 'wipe', me: null }); try { await post({ pin: '', do: 'wiped', lost }); } catch (e) {} };
@@ -79,16 +100,17 @@
     };
     const take = c => {
       const over = {}; for (const k in S.over) over[k] = S.over[k].now; const wait = [...(c.wait || []), ...S.q.map(x => x.k), ...S.pend.map(x => x.k)].map(w => typeof w === 'string' && S.was[w] ? { k: w, was: S.was[w] } : w), r = F.build(Object.assign({}, c, { wait }), over);
-      r.db.next = lane(r.db); S.next = r.db.next; S.last = follow(S, units(r.db)); S.recs = F.records(r.db); keep(); return r;
+      r.db.next = lane(r.db); S.next = r.db.next; const up = r.xl > S.xl && S.me && S.me.own; if (!up) S.xl = Math.max(S.xl, r.xl); S.last = all(r.db); S.recs = F.records(r.db); if (up) { S.xl = r.xl; api.record(r.db); }
+      keep(); return r;
     };
     const api = {
-      units, diff, data: S, on: () => !!S.last,
-      start(db) { S.last = null; S.old = {}; S.last = follow(S, units(db)); S.q = []; if (F) { S.recs = F.records(db); S.over = {}; S.was = {}; S.next = db.next || 0; } keep(); },
+      units, groups, diff, data: S, on: () => !!S.last,
+      start(db) { S.last = null; S.old = {}; S.last = all(db); S.q = []; if (F) { S.recs = F.records(db); S.over = {}; S.was = {}; S.next = db.next || 0; } keep(); },
       record(db) {
-        if (!S.last) return 0; const next = follow(S, units(db)), l = diff(S.last, next);
+        if (!S.last) return 0; const next = all(db), l = diff(S.last, next);
         if (F) {
           const r = F.records(db), old = S.recs || {}, xl = l.map(o => o.k); for (const k in old) if (!(k in r)) l.push({ k, was: 1, now: null }); for (const k in r) if (r[k] !== old[k]) l.push({ k, was: 1, now: r[k] });
-          for (const op of l) if (op.k[0] === 'N') { const o = old[op.k] || '', y = op.k[1] === 'Y' && JSON.parse(op.now || o).r, x = op.k[1] === 'M' ? ['S', 'R'].map(c => c + op.k.slice(3)).find(k => xl.includes(k)) : y ? (xl.includes('R' + y) ? 'R' + y : '') : op.k[1] === 'K' && xl.includes('K' + op.k.slice(3)) ? 'K' + op.k.slice(3) : '';
+          for (const op of l) if (op.k[0] === 'N') { const o = old[op.k] || '', y = op.k[1] === 'Y' && JSON.parse(op.now || o).r, x = op.k[1] === 'M' ? ['S', 'R'].map(c => c + op.k.slice(3)).find(k => xl.includes(k)) : y ? (xl.includes('R' + y) ? 'R' + y : '') : op.k[1] === 'K' && xl.includes('K' + op.k.slice(3)) ? 'K' + op.k.slice(3) : op.k === 'NX_J' ? (l.find(z => z.k[0] === 'R' && ((z.now && z.now.mg) || (z.was && z.was.mg))) || {}).k || '' : '';
             const e = S.q.find(q => q.k === op.k && !q.sent && !q.bad), o0 = e && 'o' in e ? e.o : o; op.o = o0; const names = op.now ? db : F.plain(old, {}); try { op.log = line(op.k, o0, op.now, names, x || (e && e.log && e.log.x)); } catch (er) { op.log = { a: 'تعديل', g: 'تسجيل', ch: '', more: '', j: op.now || o0 }; } }
           for (const op of l) if (op.k[0] === 'N') S.over[op.k] = { now: op.now, rev: 0 }; else if (!S.was[op.k] && op.was) S.was[op.k] = op.was;
           S.recs = r; S.next = Math.max(S.next, db.next || 0);
@@ -120,5 +142,5 @@
     };
     return api;
   }
-  return { units, diff, create, expr, describe, line };
+  return { units, groups, diff, create, expr, describe, line };
 });

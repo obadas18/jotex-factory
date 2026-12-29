@@ -132,23 +132,24 @@ const total = s => {
    كيلو أو أكتر بلا لون: rest = left (باقي بدو تشكيل) أو diff (فرق وزن وخلص)، وبلا جواب بتنسأل */
 const whole = kg => Math.floor(kg + 1e-6);
 // lim: من كم كيلو بنسأل. من كيلو لتحت الحد بتنحسب فرق وزن لحالها (rest = auto إذا انحفظت هيك، بلا جواب منه)
-function spread(kg, sum, rest, use = 0, lim = 1) {
-  if (rest === 'auto') rest = 'diff'; else if (!rest && lim > 1 && sum && whole(kg) + use - sum < lim) rest = 'diff';
+function spread(kg, sum, rest, use = 0, lim = 1, w = whole(kg)) { // w: الكيلو الكامل. بالدمج مجموع كل إذن لحاله، حتى كسورهن ما تصير كيلو
+  if (rest === 'auto') rest = 'diff'; else if (!rest && lim > 1 && sum && w + use - sum < lim) rest = 'diff';
   if (!sum) return { left: kg, diff: 0, frac: 0, ask: false };
-  const l = r2(whole(kg) + use - sum), over = r2(sum - kg - use);
+  const l = r2(w + use - sum), over = r2(sum - kg - use);
   if (l < 0) return { left: 0, diff: -over, frac: 0, ask: false };           // الألوان أكتر من الإذن
-  const frac = r2(kg - whole(kg) + (l < 1 ? l : 0));
+  const frac = r2(kg - w + (l < 1 ? l : 0));
   return l < 1 ? { left: 0, diff: 0, frac, ask: false } : { left: rest === 'diff' ? 0 : l, diff: rest === 'diff' ? l : 0, frac, ask: !rest };
 }
 const add = (l, k) => r2(l.reduce((s, x) => s + (x[k] || 0), 0));
 // التسكير متل تطبيق المصابغ: على مجموع الإذن كله، ولون ما رجع منه شي بيخلّي الإذن مفتوح
-function dye(db, m) {
-  const D = db.M.filter(x => x.k === 'D' && x.r === m.id), out = D.filter(x => x.v !== 'fix'), g = c => add(out.filter(x => (x.c || 0) === c), 'kg'), base = Math.max(0, r2(dyeKg(m) - g(0)));
-  const y = db.Y.find(y => y.r === m.id), c = (y?.c || []).map(x => {
+const dye = (db, m) => dyeX(db, m, db.Y.find(y => y.r === m.id), db.M.filter(x => x.k === 'D' && x.r === m.id), dyeKg(m));
+function dyeX(db, m, y, D, kg, w) {
+  const out = D.filter(x => x.v !== 'fix'), g = c => add(out.filter(x => (x.c || 0) === c), 'kg'), base = Math.max(0, r2(kg - g(0)));
+  const c = (y?.c || []).map(x => {
     const f = D.filter(z => z.v === 'fix' && !z.back && z.c === x.id), fix = add(f, 'kg'), gone = g(x.id), need = Math.max(0, r2(x.kg - gone)), a = add(x.r, 'a'), gk = add(x.r, 'k'), open = Math.max(0, r2(need - Math.max(a, gk))), done = x.r.length > 0 && open <= Math.max(30, need * .05);
     return { x, a, gk, k: r2(gk - fix), fix, gone, need, open, n: add(x.r, 'n') - add(f, 'n'), rem: done ? 0 : open, st: !x.r.length ? gone && !need ? 'gone' : 'wait' : done ? 'done' : 'part' };
   });
-  const sum = add(c.map(c => c.x), 'kg'), has = c.length > 0, sp = has ? spread(base, sum, y.rest, y.use, db.lim) : { left: base, diff: 0, frac: 0, ask: false }, all = has && c.every(c => c.st === 'done' || c.st === 'gone');
+  const sum = add(c.map(c => c.x), 'kg'), has = c.length > 0, sp = has ? spread(base, sum, y.rest, y.use, db.lim, w) : { left: base, diff: 0, frac: 0, ask: false }, all = has && c.every(c => c.st === 'done' || c.st === 'gone');
   if (all && sp.ask) Object.assign(sp, { diff: sp.left, left: 0, ask: false }); // رجع كله قبل ما ينسأل: الفرق خلص
   const a = add(c, 'a'), gk = add(c, 'gk'), fix = add(c, 'fix'), sent = has ? Math.max(0, r2(Math.min(sum + sp.left, base + (y.use || 0)) - add(c, 'gone'))) : base, wait = r2(add(c.filter(c => c.st === 'wait'), 'need') + (has ? sp.left : 0));
   const tot = Math.max(0, r2(sent - Math.max(a, gk)), Math.min(wait, sent)), done = has ? !sp.left && (all || (!wait && tot <= Math.max(30, sent * .02))) : !base;
@@ -159,6 +160,7 @@ function dye(db, m) {
 // واللي فرقه لسا كبير (جاهزه ما كمل، أو خامه مكتوب بمحل تاني) بينذكر لحاله وما بينحسب
 const FAR = 10;
 function loss(p) {
+  if (p.P && !p.m.J.j.s) { const L = p.P.map(loss), a = add(L, 'a'), k = add(L, 'k'), z = r2(a - k); return { a, k, z, pct: a ? z / a * 100 : null, miss: L.flatMap(x => x.miss) }; }
   const far = (a, k) => a <= 0 || Math.abs(a - k) > a * FAR / 100, miss = []; let a = 0, k = 0;
   const S = p.c.filter(c => c.a || c.gk), A = add(S, 'a'), K = add(S, 'gk');
   if (p.st === 'done' && A > 0 && !far(A, K)) { a = A; k = K; }
@@ -176,13 +178,43 @@ function losses(l) {
   return { n: C.length, a, up: add(up, 'z'), nu: up.length, dn: r2(-add(dn, 'z')), nd: dn.length, z, pct: a ? z / a * 100 : null, miss: L.filter(x => x.miss.length).length };
 }
 const isPermit = m => (m.k === 'R' && !m.z && !m.to) || (m.k === 'D' && m.v === 'move'); // z: إذن قديم، تصبيغه مو معروض
-const permits = db => db.M.filter(isPermit).map(m => dye(db, m));
+const permits = db => { const seen = new Set(), o = []; for (const m of db.M) if (isPermit(m) && !seen.has(m.id)) { const G = joint(db, m.id); if (G) for (const x of G.l) seen.add(x.id); o.push(G ? joined(db, G) : dye(db, m)); } return o; };
+/* الدمج: db.J = [{k: R إذن أو S وصل، m: [أرقام الحركات]، s: 1 إذا تشكّلوا سوا، rest}]. بيبيّنوا واحد بالتطبيق، وكل حركة وتشكيلها بيضلوا مسجّلين لحالهن متل ما هنن.
+   إذا تغيّرت مصبغة واحد منهن أو نوعه أو انحذف، الدمج بيوقف لحاله */
+const dhOf = (db, m) => db.Y.find(y => y.r === m.id)?.dh || m.dh || 0, rawOf = m => m.w ? 'w' + m.w : m.buy ? 'b' : (m.parts || [m]).map(p => p.t).join('+');
+const canJoin = (db, a, b) => a.k === b.k && a.id !== b.id && (a.k === 'R' ? isPermit(a) && isPermit(b) && !!dhOf(db, a) && dhOf(db, a) === dhOf(db, b) && rawOf(a) === rawOf(b) : a.k === 'S' && (a.p || 0) === (b.p || 0) && a.f === b.f && a.t === b.t && !!off(a) === !!off(b) && a.kg > 0 && b.kg > 0);
+function joint(db, id) {
+  const j = db.J?.length && db.J.find(j => j.m.includes(id)); if (!j) return null;
+  const l = j.m.map(i => db.M.find(m => m.id === i)).filter(Boolean).sort(byTime); return l.length > 1 && l.slice(1).every(m => canJoin(db, l[0], m)) ? { j, l } : null;
+}
+const uniq = l => [...new Set(l.filter(Boolean))];
+// الحركة المدموجة للعرض بس، وما بتنحفظ
+function joinM(G) {
+  const l = G.l, m = { ...l[0], J: G, doc: l.map(x => x.doc || 'بلا رقم').join('+'), kg: add(l, 'kg'), n: l.reduce((s, x) => s + (x.n || 0), 0) }; for (const k of ['kx', 'nx', 'dx', 'dw', 'uw', 'yk', 'tno', 'fb', 'by', 'bn']) delete m[k];
+  for (const [k, c] of [['note', '، '], ['hf', ' + '], ['fd', ' + '], ['mc', ' + ']]) { const v = uniq(l.map(x => x[k])).join(c); if (v) m[k] = v; else delete m[k]; }
+  if (l[0].k === 'R' && l.some(x => x.dw)) m.dw = r2(l.reduce((s, x) => s + dyeKg(x), 0)); return m;
+}
+function joined(db, G) {
+  const P = G.l.map(m => dye(db, m)), Y = P.map(p => p.y).filter(Boolean), m = joinM(G), w = P.reduce((s, p) => s + whole(p.base), 0), j = G.j; let p;
+  const y = Y.length ? { ...Y[0], c: Y.flatMap(y => y.c), use: add(Y, 'use'), note: uniq(Y.map(y => y.note)).join('، '), rest: j.s ? j.rest : '' } : undefined, D = P.flatMap(p => p.D);
+  if (j.s && y) p = dyeX(db, m, y, D, r2(G.l.reduce((s, x) => s + dyeKg(x), 0)), w);
+  else { // كل واحد متشكّل لحاله: المجموع هو مجموعهن بالظبط
+    p = { m, y, c: P.flatMap(p => p.c), D }; for (const k of ['sum', 'left', 'diff', 'frac', 'base', 'back', 'move', 'fix', 'a', 'k', 'n', 'sent', 'rem']) p[k] = add(P, k);
+    const q = P.find(p => p.ask); if (q) { p.askKg = q.left; p.askId = q.m.id; } p.ask = !!q; p.st = P.every(p => p.st === 'done') ? 'done' : P.every(p => p.st === 'wait') ? 'wait' : 'in'; p.pct = p.sent ? Math.min(100, p.a / p.sent * 100) : 0;
+  }
+  p.P = P; p.w = w; for (const c of p.c) c.at = G.l.find(m => db.Y.find(y => y.r === m.id)?.c.includes(c.x)); return p;
+}
+// وين بينحط اللون الجديد: أول إذن باقي فيه نص وزنه أو أكتر، وإلا اللي باقي فيه أكتر. واللون ما بينقسم على إذنين، لأن رقم الرسالة بالإكسل بمكان واحد
+function place(P, list) { // list = [{kg، at: إذنه إذا مسجّل أو مختار}]
+  const rem = new Map(P.map(p => [p.m.id, whole(p.base)])), o = list.map(x => x.at || 0), put = (i, id) => { o[i] = id; rem.set(id, rem.get(id) - list[i].kg); };
+  o.forEach((id, i) => id && put(i, id)); o.forEach((id, i) => { if (!id) put(i, (P.find(p => rem.get(p.m.id) > 0 && rem.get(p.m.id) >= list[i].kg / 2) || P.slice().sort((a, b) => rem.get(b.m.id) - rem.get(a.m.id))[0]).m.id); }); return o;
+}
 // رصيد الكسور عند المصبغة من باقي الأذونات (بلا الإذن المفتوح)
 const carry = (db, dh, no) => r2(permits(db).filter(p => p.y && p.y.dh === dh && p.m.id !== no).reduce((s, p) => s + p.frac - (p.y.use || 0), 0) - (db.Z || []).filter(z => z.dh === dh).reduce((s, z) => s + z.kg, 0)); // Z: تصفير الرصيد {id, dh, d, kg}
 // لون واحد بلا وزن بياخد الباقي لحاله، بالكيلو الكامل
-function shape(kg, list, use = 0) {
-  const empty = list.filter(x => !x.kg && !x.has), got = r2(list.reduce((s, x) => s + (x.kg || 0), 0)), l = r2(whole(kg) + use - got), fill = empty.length === 1 && l > 0 ? list.indexOf(empty[0]) : -1;
+function shape(kg, list, use = 0, w = whole(kg)) {
+  const empty = list.filter(x => !x.kg && !x.has), got = r2(list.reduce((s, x) => s + (x.kg || 0), 0)), l = r2(w + use - got), fill = empty.length === 1 && l > 0 ? list.indexOf(empty[0]) : -1;
   const ws = list.map((x, i) => i === fill ? l : x.kg || 0);
   return { ws, fill, got, left: l, sum: r2(got + (fill >= 0 ? l : 0)), empty: fill >= 0 ? 0 : empty.length };
 }
-if (typeof module !== 'undefined') module.exports = { r2, iso, ago, sources, twins, openOf, link, booking, unkPart, setYarn, yarnName, yarnOf, hits, exact, account, before, sum, typesOf, plain, total, byTime, partOf, split, whole, spread, dye, permits, carry, shape, ledger, between, loss, losses, isPermit, dyeKg, accKg, off, old };
+if (typeof module !== 'undefined') module.exports = { r2, iso, ago, sources, twins, openOf, link, booking, unkPart, setYarn, yarnName, yarnOf, hits, exact, account, before, sum, typesOf, plain, total, byTime, partOf, split, whole, spread, dye, permits, carry, shape, ledger, between, loss, losses, isPermit, dyeKg, accKg, off, old, canJoin, joint, joined, joinM, place };
