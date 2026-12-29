@@ -55,7 +55,7 @@
       if (mine.has(x)) continue; let m = s.a.get(x);
       if (!m) { if (!x.kg) continue; const id = hash(['S', x.p, x.doc, x.d, x.kg, x.t, nm(x.f)].join('|')); if (over['NM_' + id] !== undefined || db.M.some(m => m.id === id)) continue; m = { id, k: 'S', f: fac(x.f), t: yarn(x.t), p: got(db.P, x.p, 'P'), d: x.d, kg: x.kg, doc: x.doc, n: x.n, xl: 1 }; if (real(x.t) !== x.t) m.tno = x.t; db.M.push(m); add.push('S' + id); continue; }
       if (wait.has('S' + m.id)) continue; const w = 'وصل ' + (x.doc || m.id);
-      if (x.kg) put(m, 'kg', x.kg, w); if (x.n) put(m, 'n', x.n, w); if (x.d) put(m, 'd', x.d, w); if (x.doc) put(m, 'doc', x.doc, w); if (fac(x.f) !== m.f) put(m, 'f', fac(x.f), w); if (x.t) { put(m, 't', yarn(x.t), w); if (real(x.t) !== x.t) m.tno = x.t; else delete m.tno; }
+      if (x.kg) put(m, 'kg', x.kg, w); if (x.n) put(m, 'n', x.n, w); if (x.d) put(m, 'd', x.d, w); if (x.doc) put(m, 'doc', x.doc, w); if (fac(x.f) !== m.f) put(m, 'f', fac(x.f), w); if (x.t && (nm(x.t) !== no(m) || !db.T.some(t => t.id === m.t))) { put(m, 't', yarn(x.t), w); if (real(x.t) !== x.t) m.tno = x.t; else delete m.tno; }
     }
     for (const m of S) if (!s.used.has(m) && !wait.has('S' + m.id)) gone.push('S' + m.id);
 

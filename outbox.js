@@ -35,6 +35,39 @@
     }
     return next;
   }
+  /* سجل الحركات: كل تسجيل بخاناته وبأسمائه، متل ما بيبيّن بالتطبيق. key مفتاح التسجيل (NM_12)، j نصه، db للأسماء */
+  function describe(key, j, db) {
+    const x = JSON.parse(j), g = key[1], N = (l, id) => { const z = (db[l] || []).find(z => z.id === id); return z ? txt((z.s || z).n) : ''; }, cn = db.cn || {}, col = n => txt(cn[n] || n), nn = v => v === undefined || v === null || v === '' ? '' : num(v);
+    const T = id => N('T', id), W = id => N('W', id), cnt = m => { const t = (db.T || []).find(t => t.id === m.t); return txt(m.tno) || (t && !t.u ? txt(t.no) : ''); }, o = { note: txt(x.note), d: txt(x.d), by: txt(x.bn), more: [] }, add = (a, v) => { if (v !== '' && v !== undefined && v !== 0) o.more.push([a, v]); };
+    const from = r => { for (let i = 0, m = (db.M || []).find(m => m.id === r); m && i < 9; i++) { if (m.k !== 'D') return m; m = db.M.find(z => z.id === m.r); } return {}; };
+    if (g === 'M') {
+      const m = x; Object.assign(o, { f: N('F', m.f), no: txt(m.doc), t: m.parts ? m.parts.map(p => `${T(p.t)} ${num(p.kg)}`).join(' + ') : T(m.t), kg: nn(m.kg), n: nn(m.n) || '', hf: txt(m.hf), mc: txt(m.mc), fd: txt(m.fd) });
+      if (m.k === 'S') { Object.assign(o, { g: 'خيط داخل', p: N('P', m.p), no2: cnt(m) }); add('التثبيت', m.b); }
+      else if (m.k === 'R') {
+        o.g = m.buy ? 'خام مشترى' : m.to ? 'خام خارج، مو للمصبغة' : 'خام خارج'; o.h = N('H', m.dh); if (m.buy) o.p = txt(m.buy); if (m.w) o.t = W(m.w) || o.t; o.n = '';
+        add('وزن المصبغة', nn(m.dw)); add('وزن الخيط المحسوب على المصنع', nn(m.yk)); if (m.to) add('لوين', [{ sale: 'بيع', me: 'لعندي', oth: 'غير هيك', src: 'للمورّد', fac: 'لمصنع تاني' }[m.to], txt(m.who || m.why)].filter(Boolean).join(' ')); if (m.g) add('نوع الخيط', 'تقدير');
+      }
+      else if (m.k === 'Y') { o.g = { sale: 'بيع خيط', fac: 'نقل خيط لمصنع تاني', src: 'خيط رجع للمورّد', me: 'خيط رجع لعندي' }[m.to] || 'خيط خارج'; o.h = m.to === 'fac' ? N('F', m.tf) : m.to === 'src' ? N('P', m.p) : txt(m.who || m.why); }
+      else if (m.k === 'T') { o.g = 'ترصيد'; o.t = (m.lines || []).map(l => T(l.t)).join(' + '); o.kg = ''; add('كيف', { mark: 'تأشير بلا تغيير', zero: 'تصفير', left: 'باقي بالوزن' }[m.mode] || 'باقي بالوزن'); for (const l of m.lines || []) { if (l.w !== undefined && m.mode !== 'mark') add('الباقي ' + T(l.t), m.mode === 'zero' ? '0' : String(num(l.w))); if (l.waste) add('الفرق ' + T(l.t), 'هالك'); } }
+      else if (m.k === 'O') o.g = 'رصيد بداية';
+      else if (m.k === 'D') { const r = from(m.r), y = (db.Y || []).find(y => y.r === m.r), c = y && y.c.find(c => c.id === m.c); Object.assign(o, { g: { back: 'خام طلع بلا صبغ', move: 'إذن انتقل لمصبغة تانية', fix: 'جاهز رجع للتصليح' }[m.v] || 'حركة مصبغة', no: txt(r.doc), f: N('F', r.f), h: N('H', m.dh || (y || {}).dh || r.dh), t: c ? col(c.n) : T(r.t) }); if (r.buy) o.p = txt(r.buy); if (m.back) add('رجع بتاريخ', txt(m.back)); }
+      if (m.kx) add('الحسبة', txt(m.kx));
+    } else if (g === 'Y') {
+      const m = from(x.r), c = x.c || []; Object.assign(o, { g: 'تشكيل إذن', no: txt(m.doc), f: N('F', m.f), h: N('H', x.dh || m.dh), hf: txt(m.hf), t: c.map(c => col(c.n)).join(' + '), kg: num(c.reduce((a, c) => a + (+c.kg || 0), 0)) || '' }); if (m.buy) o.p = txt(m.buy);
+      for (const z of c) add(col(z.n) || 'بلا اسم', num(z.kg) + ' كغ' + (z.o ? `، أمر ${txt(z.o)}` : '') + (z.m ? `، رسالة ${txt(z.m)}` : '')); if (x.rest) add('الباقي بلا لون', x.rest === 'left' ? 'بده تشكيل' : 'فرق وزن'); add('دخل من رصيد الكسور', nn(x.use));
+    } else if (g === 'K') { Object.assign(o, { g: x.close ? 'تثبيت خيط، مصفّى' : 'تثبيت خيط', p: N('P', x.p), t: T(x.t), kg: nn(x.kg) }); add('رقم التثبيت', x.id); if (x.close) { add('تصفّى بتاريخ', txt(x.close.d)); add('ملاحظة التصفية', txt(x.close.note)); } }
+    else if (g === 'Z') Object.assign(o, { g: 'تصفير رصيد الكسور', h: N('H', x.dh), kg: nn(x.kg) });
+    else if ('FTPH'.includes(g)) { const z = x.s || x; Object.assign(o, { g: { F: 'اسم مصنع', T: 'نوع خيط', P: 'اسم مصدر', H: 'اسم مصبغة' }[g], [{ F: 'f', T: 't', P: 'p', H: 'h' }[g]]: txt(z.n), no2: g === 'T' ? txt(z.no) : '' }); if (x.s) add('اسمه بالإكسل', txt(x.n)); if (x.del) add('الحالة', 'مخفي'); }
+    else o.g = { NX_W: 'أسماء الخام', NX_C: 'قائمة الألوان', NX_CX: 'ألوان مخفية', NX_cn: 'أسماء الألوان' }[key] || 'إعداد';
+    return o;
+  }
+  const FIELDS = [['g', 'النوع'], ['d', 'التاريخ'], ['no', 'الرقم'], ['f', 'المصنع'], ['h', 'المصبغة أو لمين'], ['p', 'المصدر'], ['t', 'الصنف'], ['no2', 'النمرة'], ['kg', 'الوزن'], ['n', 'العلب'], ['hf', 'الحافظة'], ['mc', 'الماكينة'], ['fd', 'وصل المصنع'], ['note', 'الملاحظة']];
+  function line(key, was, now, db, x) {
+    if (!was && !now || was === now) return null; const bare = j => key[1] !== 'Y' || !j ? j : JSON.stringify(JSON.parse(j), (k, v) => k === 'r' && Array.isArray(v) ? undefined : v); if (was && now && bare(was) === bare(now)) return null;
+    const b = describe(key, now || was, db), a = was && now ? describe(key, was, db) : null, ch = [], say = v => v === undefined || v === '' ? 'فاضي' : v;
+    if (a) { for (const [k, n] of FIELDS) if (say(a[k]) !== say(b[k])) ch.push(`${n}: كان ${say(a[k])}، صار ${say(b[k])}`); const A = Object.fromEntries(a.more), B = Object.fromEntries(b.more); for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (say(A[k]) !== say(B[k])) ch.push(`${k}: كان ${say(A[k])}، صار ${say(B[k])}`); }
+    return { ...b, a: !was ? 'جديد' : !now ? 'حذف' : 'تعديل', more: b.more.map(([n, v]) => `${n}: ${v}`).join('، '), ch: ch.join(' | '), x: x || '', j: now || was };
+  }
   function create(cfg) {
     const F = cfg.figs, NAME = cfg.name || 'jotex-excel', FIG = NAME + '-fig', S = Object.assign({ last: null, old: {}, q: [], pend: [], n: 0, recs: null, over: {}, was: {}, figrev: 0, next: 0, err: '', lap: 0, me: null }, JSON.parse(cfg.store.getItem(NAME) || '{}')); let fly = false;
     const keep = () => cfg.store.setItem(NAME, JSON.stringify(S));
@@ -54,13 +87,15 @@
       record(db) {
         if (!S.last) return 0; const next = follow(S, units(db)), l = diff(S.last, next);
         if (F) {
-          const r = F.records(db), old = S.recs || {}; for (const k in old) if (!(k in r)) l.push({ k, was: 1, now: null }); for (const k in r) if (r[k] !== old[k]) l.push({ k, was: 1, now: r[k] });
+          const r = F.records(db), old = S.recs || {}, xl = l.map(o => o.k); for (const k in old) if (!(k in r)) l.push({ k, was: 1, now: null }); for (const k in r) if (r[k] !== old[k]) l.push({ k, was: 1, now: r[k] });
+          for (const op of l) if (op.k[0] === 'N') { const o = old[op.k] || '', y = op.k[1] === 'Y' && JSON.parse(op.now || o).r, x = op.k[1] === 'M' ? ['S', 'R'].map(c => c + op.k.slice(3)).find(k => xl.includes(k)) : y ? (xl.includes('R' + y) ? 'R' + y : '') : op.k[1] === 'K' && xl.includes('K' + op.k.slice(3)) ? 'K' + op.k.slice(3) : '';
+            const e = S.q.find(q => q.k === op.k && !q.sent && !q.bad), o0 = e && 'o' in e ? e.o : o; op.o = o0; const names = op.now ? db : F.plain(old, {}); try { op.log = line(op.k, o0, op.now, names, x || (e && e.log && e.log.x)); } catch (er) { op.log = { a: 'تعديل', g: 'تسجيل', ch: '', more: '', j: op.now || o0 }; } }
           for (const op of l) if (op.k[0] === 'N') S.over[op.k] = { now: op.now, rev: 0 }; else if (!S.was[op.k] && op.was) S.was[op.k] = op.was;
           S.recs = r; S.next = Math.max(S.next, db.next || 0);
         }
         for (const op of l) {
           const i = S.q.map(x => x.k).lastIndexOf(op.k), x = S.q[i];
-          if (x && !x.sent) { x.now = op.now; x.near = op.near || x.near; delete x.bad; if (x.k[0] !== 'N' && !x.now && !x.was || x.k[0] !== 'N' && JSON.stringify(x.now) === JSON.stringify(x.was)) S.q.splice(i, 1); }
+          if (x && !x.sent) { x.now = op.now; if ('log' in op) x.log = op.log; x.near = op.near || x.near; delete x.bad; if (x.k[0] !== 'N' && !x.now && !x.was || x.k[0] !== 'N' && JSON.stringify(x.now) === JSON.stringify(x.was)) S.q.splice(i, 1); }
           else S.q.push({ id: (cfg.key || 'x').slice(0, 10) + '-' + Date.now().toString(36) + '-' + (++S.n).toString(36), at: Date.now(), ...op });
         }
         S.last = next; keep(); return l.length;
@@ -68,10 +103,10 @@
       async send() {
         if (fly) return false; fly = true; const ops = S.q.filter(x => !x.bad).slice(0, 40); for (const x of ops) x.sent = 1; keep();
         try {
-          const r = await post({ ops: ops.map(({ sent, bad, ...x }) => x) }); S.err = r.ok ? '' : r.error || 'server'; if (r.me) S.me = r.me;
+          const r = await post({ ops: ops.map(({ sent, bad, o, ...x }) => x) }); S.err = r.ok ? '' : r.error || 'server'; if (r.me) S.me = r.me;
           if (r.error === 'wipe') { await wiped(); return false; } if (!r.ok) { if (['pin', 'wait', 'stop', 'view', 'locked', 'setpass', 'busy'].includes(r.error)) for (const x of ops) delete x.sent; return false; }
           const gone = new Set(r.got); for (const [id, why] of r.bad || []) { const x = S.q.find(x => x.id === id); if (x && why !== 'full') x.bad = why; if (x) delete x.sent; }
-          S.q = S.q.filter(x => !gone.has(x.id)); S.pend = r.pend || []; S.lap = r.lap || 0; S.figrev = r.figrev || 0; const live = new Set([...S.q, ...S.pend].map(x => x.k)); for (const k in S.over) if (!live.has(k) && !S.over[k].rev) S.over[k].rev = S.figrev || 1; for (const k in S.was) if (!live.has(k)) delete S.was[k]; return true;
+          S.q = S.q.filter(x => !gone.has(x.id)); S.pend = r.pend || []; S.lap = r.lap || 0; S.figrev = r.figrev || 0; if (F && r.logold && S.me && S.me.own && S.recs) { try { const db = F.plain(S.recs, {}), u = units(db), rows = []; for (const k in S.recs) { const y = k[1] === 'Y' && JSON.parse(S.recs[k]).r, x = k[1] === 'M' ? ['S', 'R'].map(c => c + k.slice(3)).find(q => u[q]) : y && u['R' + y] ? 'R' + y : '', b = line(k, '', S.recs[k], db, x); if (b) rows.push({ ...b, k }); } await post({ do: 'logold', rows }); } catch (e) {} } const live = new Set([...S.q, ...S.pend].map(x => x.k)); for (const k in S.over) if (!live.has(k) && !S.over[k].rev) S.over[k].rev = S.figrev || 1; for (const k in S.was) if (!live.has(k)) delete S.was[k]; return true;
         } catch (e) { S.err = 'net'; return false; } finally { fly = false; if (S.err !== 'wipe') keep(); }
       },
       async figures(all) {
@@ -85,5 +120,5 @@
     };
     return api;
   }
-  return { units, diff, create, expr };
+  return { units, diff, create, expr, describe, line };
 });
