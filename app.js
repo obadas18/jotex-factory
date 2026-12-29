@@ -2,14 +2,15 @@
 const $ = id => document.getElementById(id), v = $('v'), sh = $('sh'), pad = $('pad'), veil = $('veil'), toast = $('toast');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = x => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const N = x => `<bdi>${num(x)}</bdi>`, KG = x => `<bdi>${num(x)}</bdi> كيلو`, P = x => `<bdi>${x.toFixed(1)}%</bdi>`;
+let hush = false; const DOT = '<bdi class="hd0">•••••</bdi>'; // أرقام الرئيسية مخفية لحد ما يكبس العين
+const N = x => hush ? DOT : `<bdi>${num(x)}</bdi>`, KG = x => N(x) + ' كيلو', P = x => `<bdi>${x.toFixed(1)}%</bdi>`;
 const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
 const yr = d => d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear();
 const dm = s => { const d = pd(s); return `${d.getDate()} ${MN[d.getMonth()]}${yr(d)}`; };
 const day = s => !s ? 'بلا تاريخ' : s === ago(0) ? `اليوم، ${dm(s)}` : s === ago(1) ? `أمس، ${dm(s)}` : `${DN[pd(s).getDay()]} ${dm(s)}`;
 const near = s => !s ? 'بلا تاريخ' : s === ago(0) ? 'اليوم' : s === ago(1) ? 'أمس' : dm(s);
-const B = (x, s = num(x)) => `<bdi${x < 0 ? ' class="neg"' : ''}>${s}</bdi>`, unk = t => !!db.T.find(x => x.id === t)?.u;
+const B = (x, s = num(x)) => hush ? DOT : `<bdi${x < 0 ? ' class="neg"' : ''}>${s}</bdi>`, unk = t => !!db.T.find(x => x.id === t)?.u;
 const SG = x => x > 0 ? `<bdi class="pos">+${num(x)}</bdi>` : `<bdi>${num(x)}</bdi>`; // الزايد أخضر بإشارته
 const BIG = (x, unit = 'كيلو', s = num(x)) => `<div class="big" style="--n:${s.length}">${B(x, s)}<small>${unit}</small></div>`;
 const NOKG = '<span style="font-size:15px;color:var(--warn)">ناقص وزنه</span>';
@@ -305,7 +306,7 @@ const SW = [['اسود', '#23252b'], ['كحلي', '#1f3158'], ['ابيض', '#fbf
   ['فضي', '#b4bac4'], ['رمادي', '#8b919b'], ['روز', '#e79bb1'], ['زهري', '#ee9fbd'], ['زيتوني', '#6d7038'], ['زيتي', '#4d5f2f'], ['جيشي', '#56603f'], ['منت', '#9edcc8'], ['اصفر', '#efc02f'], ['سيمون', '#f2a088'], ['بانجاني', '#53264a'], ['فوشي', '#d23b88'], ['كشمي', '#c79c78'], ['لبني', '#a3c9ea'], ['لحمي', '#eec3a6'], ['الافندر', '#b7a3dc'], ['بترولي', '#1d5a66'], ['احمر', '#c3282d'], ['اخضر', '#2f8a55'], ['ازرق', '#2b62b5'], ['اورنج', '#ea7a2c'], ['انديجو', '#2f3a78']];
 const swatch = n => { const p = plain(n || ''); return SW.find(([k]) => p.includes(plain(k)))?.[1] || '#aeb4bf'; };
 const hn = id => db.H.find(h => h.id === id)?.n || 'بلا مصبغة', dh = p => p.y?.dh || p.m.dh || 0, rolls = n => n === 1 ? 'توب واحد' : n === 2 ? 'توبين' : `${N(n)} ${n < 11 ? 'أتواب' : 'توب'}`;
-const age = d => d ? Math.round((pd(ago(0)) - pd(d)) / 864e5) : -1, ageT = d => { const a = age(d); return a < 0 ? 'بلا تاريخ' : a === 0 ? 'اليوم' : a === 1 ? 'من أمس' : a === 2 ? 'من يومين' : `من ${N(a)} ${a < 11 ? 'أيام' : 'يوم'}`; };
+const age = d => d ? Math.round((pd(ago(0)) - pd(d)) / 864e5) : -1, ageT = d => { const a = age(d); return a < 0 ? 'بلا تاريخ' : a === 0 ? 'اليوم' : a === 1 ? 'من أمس' : a === 2 ? 'من يومين' : `من <bdi>${num(a)}</bdi> ${a < 11 ? 'أيام' : 'يوم'}`; };
 // خام مشترى: R بلا مصنع ولا نوع خيط (f: 0, t: 0)، وbuy اسم اللي اشتراه منه. ما بينزل من خيط أي مصنع. وإذا انتقل لمصبغة تانية بيضل مشترى
 const buyOf = m => { for (let i = 0; m && m.k === 'D' && i < 9; i++) m = db.M.find(x => x.id === m.r); return m?.buy || ''; };
 const frm = m => { const b = buyOf(m); return b ? `<span class="gd">مشترى من ${esc(b)}</span>` : esc(fn(m.f)); };
@@ -336,7 +337,8 @@ const newest = (a, b) => byTime(b.m, a.m);
 
 // شريط القماش: كل لون بحصته من الوزن، واللي رجع منه معبّى
 const BACK = (view, t) => `<button class="back" data-a="back" data-v="${view}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>`;
-function chain() {
+function chain() { hush = !ui.eye; try { return home(); } finally { hush = false; } }
+function home() {
   const all = permits(db), W = all.filter(p => p.st === 'wait').sort(newest), I = all.filter(p => p.st === 'in'), A = I.filter(p => p.ask && (!ui.me || p.y.by === ui.me)), mo = ago(0).slice(0, 7);
   const y = db.T.filter(t => !t.u).map(t => ({ t, kg: r2(db.F.reduce((s, f) => s + acc(f.id, t.id).bal, 0)) })).filter(x => x.kg).sort((a, b) => b.kg - a.kg), mine = r => r.d.startsWith(mo), rc = all.flatMap(p => p.c.flatMap(c => c.x.r)).concat(db.cover?.old || []).filter(mine), fx = db.M.filter(m => m.k === 'D' && m.v === 'fix' && !m.back && mine(m)), rk = r2(add(rc, 'k') - add(fx, 'kg'));
   const old = I.filter(p => p.m.d).sort((a, b) => byTime(a.m, b.m)), left = add(I, 'rem'), wt = add(W, 'rem'), top = y[0]?.kg || 0, nm = t => esc(t.nm || t.n);
@@ -346,7 +348,7 @@ function chain() {
   const bx = cp[0] || 286, by = cp.length ? 208 - ws[0] * 1.22 : 158, tc = col(y[0]?.kg > 0 ? y[0].t.id : 0), mx = Math.max(top, wt, left, 1), dyeC = heap(I.flatMap(p => p.c.filter(c => c.st !== 'done').map(c => [c.x.n, c.open]))), rdy = heap(all.flatMap(p => p.c.flatMap(c => c.x.r.filter(mine).map(r => [c.x.n, r.k])))), bt = wt ? 320 + 30 * size(wt, mx) + 8 : 322, fo = folds(rdy), fh = fo.reduce((s, x) => s + x[1], 0), vt = dyeC.length || !left ? vats(dyeC, 220, 396) : vats([['#cfc8b8', 1]], 220, 396);
   const art = `<svg viewBox="180 70 210 550" aria-hidden="true">${thr(`M${cute(bx - 18)} ${cute(by + 7)}C${cute(bx - 88)} ${cute(by - 9)} 262 176 240 206S190 236 192 270S214 322 246 312M${wt ? 336 : 330} ${cute(bt)}C388 ${cute(bt + 22)} 206 372 198 408S206 440 ${left ? 226 : 262} ${left ? 440 : 446}M330 480C392 500 204 492 198 ${cute(598 - Math.min(62, fh * .5 + 30))}S210 ${cute(600 - Math.min(34, fh / 2))} 238 ${cute(600 - Math.min(34, fh / 2))}`, tc, .1)}
 ${cp.map((x, i) => pc(cone(x, i ? 206 : 208, ws[i], col(y[i].t.id)), i * .06)).join('') || pc(core(286, 206, 44), 0)}${pc(wt ? roll(242, 286, 108, 21, 8 + 30 * size(wt, mx)) : bare(248, 300, 92, 12), .1)}${vt}${pc(stack(232, 600, 124, fo), .3)}</svg>`;
-  const st = (a, y0, l, g, t, x, ...s) => `<button class="ch${g ? ' g' : ''}" ${a} style="--y:${y0};--l:${l};--n:${num(x).length}"><b>${t}</b><strong>${B(x)}</strong>${s.filter(Boolean).map(s => `<small>${s}</small>`).join('')}</button>`;
+  const st = (a, y0, l, g, t, x, ...s) => `<button class="ch${g ? ' g' : ''}" ${a} style="--y:${y0};--l:${l};--n:${hush ? 5 : num(x).length}"><b>${t}</b><strong>${B(x)}</strong>${hush ? '' : s.filter(Boolean).map(s => `<small>${s}</small>`).join('')}</button>`;
   return `<div class="hg"><section class="hero" style="padding-top:2px"><div class="w"><div class="thw"><div class="th">${art}
 ${st('data-a="go" data-v="yarn"', .1, .86, 1, 'خيط عند المصانع', top, y[0] ? nm(y[0].t) : 'كيلو', y[1] && `${N(y[1].kg)} ${nm(y[1].t)}`, y.length > 3 ? `و${N(y.length - 2)} أنواع تانية` : y[2] && `${N(y[2].kg)} ${nm(y[2].t)}`)}
 ${st('data-a="tb" data-v="wait"', .99, .54, 0, 'خام ناطر تشكيل', wt, W.length ? perms(W.length) : 'ما في شي ناطر')}
@@ -643,6 +645,7 @@ function draw(top) {
   ui.ro = !!ui.me && !who()?.w; for (const [c, on] of [['ro', ui.ro], ['own', !ui.me], ['asm', OWNER && !!ui.me]]) document.body.classList.toggle(c, on); $('n4').hidden = !!ui.me;
   $('as').hidden = !(OWNER && ui.me); $('as').innerHTML = OWNER && ui.me ? `<span>عم تشوف متل <b>${esc(who().n)}</b>، ${ui.ro ? 'بيشوف بس' : 'بيسجّل'}</span><button data-a="who">ارجع إلي</button>` : '';
   v.innerHTML = { home: chain, yarn, dye: dyeView, p: permit, waste, src: srcs, s: source, f: factory, raw: rawView, bayan }[ui.view](); gate(v); for (const b of v.querySelectorAll('.row1 [aria-pressed=true]')) { const w = b.parentElement, d = b.getBoundingClientRect(), e = w.getBoundingClientRect(); if (d.left < e.left || d.right > e.right) w.scrollLeft += d.left - e.left - e.width / 2 + d.width / 2; }
+  { const e = $('eye'); e.hidden = ui.view !== 'home'; e.setAttribute('aria-label', ui.eye ? 'خفّي الأرقام' : 'بيّن الأرقام'); e.classList.toggle('on', !!ui.eye); }
   for (const i of ['n1', 'n2', 'n3']) $(i).removeAttribute('aria-current');
   $(ui.view === 'home' ? 'n1' : ui.view === 'dye' || ui.view === 'p' ? 'n3' : 'n2').setAttribute('aria-current', 'page');
   document.body.classList.toggle('in1', !['home', 'yarn', 'dye'].includes(ui.view)); v.classList.toggle('k', ui.view !== 'yarn');
@@ -940,6 +943,7 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   rest: b => { if (!b.dataset.id) { form.rest = b.dataset.v; return sheet(); } const o = snap(); db.Y.find(y => y.r === +b.dataset.id).rest = b.dataset.v; draw(); say(b.dataset.v === 'left' ? 'ضل باقي بلا لون على الإذن' : 'انحسب فرق وزن', o); },
   zero: () => { form.zd = zeroAt(form.dh).id; sheet(); draw(); }, unzero: () => { db.Z = db.Z.filter(z => z.id !== form.zd); form.zd = 0; sheet(); draw(); }, unz: b => { const o = snap(); db.Z = db.Z.filter(z => z.id !== +b.dataset.id); sheet(); draw(); say('رجع الرصيد', o); },
   settle: () => { if (!typesOf(db, ui.f).length) return say('سجّل خيط داخل أول، وبعدها رصّد'); openSheet({ kind: 'settle', f: ui.f, t: ui.t || (typesOf(db, ui.f).length === 1 ? typesOf(db, ui.f)[0].id : 0), mode: 'mark', d: ago(0), note: '' }); },
+  eye: () => { ui.eye = !ui.eye; draw(); },
   close: () => closeTo(0), kind: b => { const k = b.dataset.v; if (form.kind !== 'move' || k.length > 1) { form = newMove(k); return sheet(); } form.k = k; if (form.multi && form.k === 'S') act.multi(); else sheet(); }, multi: () => { const F = form; F.multi = !F.multi; (F.h ||= {}).t = 1; delete F.w; if (F.multi) F.ts = F.t ? [F.t] : []; else { F.t = F.ts[0] || 0; F.ts.forEach(t => delete F['p' + t]); } sheet(); },
   pick: b => { const k = b.dataset.k; if (k === 't' && form.multi) { const t = +b.dataset.v; form.ts = form.ts.includes(t) ? form.ts.filter(x => x !== t) : form.ts.concat(t); delete form['p' + t]; form.add = ''; return sheet(); } form[k] = k === 'p' && form.p === +b.dataset.v ? 0 : +b.dataset.v; form.add = ''; (form.h ||= {})[k] = 1; if (k === 't') { delete form.tno; delete form.w; } remember(k, form[k]); sheet(); }, wk: b => { const w = db.W.find(w => w.id === +b.dataset.v); form.w = form.w === w.id && !w.t ? 0 : w.id; if (w.t) form.t = w.t; (form.h ||= {}).t = 1; sheet(); }, tno: b => { form.tno = b.dataset.v; sheet(); },
   addnew: b => { form.add = form.add === b.dataset.k ? '' : b.dataset.k; form.nn = ''; form.nc = ''; sheet(); if (!['c', 't'].includes(form.add)) $('newname')?.focus(); }, savenew: saveNew,
@@ -977,6 +981,7 @@ document.addEventListener('keydown', e => {
 
 // ليلي ونهاري: الاختيار بيضل على هالموبايل، وبلا اختيار بيمشي على وضع الموبايل. القراءة الأولى براس الصفحة، قبل ما يبيّن شي
 const night = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement, dark = () => root.dataset.look ? root.dataset.look === 'dark' : root.dataset.theme ? root.dataset.theme === 'dark' : night.matches;
+document.addEventListener('visibilitychange', () => { if (document.hidden && ui.eye) { ui.eye = false; if (ui.view === 'home') draw(); } });
 const setLook = l => { try { localStorage.setItem('fy-look', l); } catch (e) {} window.look(l); };
 
 window.claude?.hot?.snapshot(() => ({ v: V, db, ui }));

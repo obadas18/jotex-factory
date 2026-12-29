@@ -128,7 +128,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .wb{height:8px;margin:7px 0 2px}.wb i{display:block;height:100%;border-radius:4px;background:var(--bad);opacity:.8}
 .cols{display:grid;gap:0 22px}
 /* التصبيغ */
-.bar #cfg{margin-inline:auto -8px;width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--ink2)}#cfg svg{width:24px;height:24px}
+.bar #eye{margin-inline-start:auto;width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--ink2)}.bar #eye[hidden]{display:none}#eye svg{width:25px;height:25px}#eye.on .sl{display:none}.bar #eye:not([hidden])+#cfg{margin-inline-start:0}.hd0{color:var(--mut);letter-spacing:.06em;font-weight:600}.ch strong .hd0{font-size:.72em;opacity:.75}.bar #cfg{margin-inline:auto -8px;width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--ink2)}#cfg svg{width:24px;height:24px}
 .ro :is([data-a=new],[data-a=settle],[data-a=book],[data-a=kedit],[data-a=kclose],[data-a=rename],[data-a=shape],[data-a=medit],[data-a=unz],[data-a=team],[data-a=names],[data-a=rare],[data-a=fixb],.ask,nav .add){display:none!important}.ro :is([data-a=edit],[data-a=pickt]){cursor:default;pointer-events:none}.ro nav .w{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pm .r+.ft{margin-top:5px}
 /* الكروت: كل إذن وكل مجموعة لحالها. مو بصفحة المصانع */
@@ -253,7 +253,7 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <div class="msg" id="lkm" role="status"></div>
 <button class="lk qt" id="lkn" hidden></button>
 </div>
-<div class="top"><div class="w bar"><img src="logo.png" alt=""><b>التصنيع والتصبيغ</b><button id="cfg" data-a="cfg" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-2.800 1.170V21a2 2 0 1 1-4 0v-.090a1.650 1.650 0 0 0-2.880-1.080l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0-1.170-2.800H3a2 2 0 1 1 0-4h.090a1.650 1.650 0 0 0 1.080-2.880l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 2.800-1.170V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 2.880 1.080l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0 1.170 2.800H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/></svg></button></div></div>
+<div class="top"><div class="w bar"><img src="logo.png" alt=""><b>التصنيع والتصبيغ</b><button id="eye" data-a="eye" aria-label="بيّن الأرقام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500s9.500 6.500 9.500 6.500S18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 20 20 4"/></svg></button><button id="cfg" data-a="cfg" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-2.800 1.170V21a2 2 0 1 1-4 0v-.090a1.650 1.650 0 0 0-2.880-1.080l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0-1.170-2.800H3a2 2 0 1 1 0-4h.090a1.650 1.650 0 0 0 1.080-2.880l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 2.800-1.170V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 2.880 1.080l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0 1.170 2.800H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/></svg></button></div></div>
 <main id="v"></main>
 <nav><div id="as" role="status" hidden></div><div class="w">
 <button data-a="go" data-v="home" id="n1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 11 12 4l8 7v9h-5.500v-6h-5v6H4z"/></svg>الرئيسية</button>
@@ -266,10 +266,10 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js?v17"></script>
-<script src="figures.js?v17"></script>
-<script src="outbox.js?v17"></script>
-<script src="link.js?v17"></script>
-<script src="gate.js?v17"></script>
+<script src="logic.js?v18"></script>
+<script src="figures.js?v18"></script>
+<script src="outbox.js?v18"></script>
+<script src="link.js?v18"></script>
+<script src="gate.js?v18"></script>
 </body>
 </html>
