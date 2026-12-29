@@ -54,7 +54,7 @@ const names = { p: 'P', t: 'T' };
 const byName = (k, n) => exact(db[names[k]].filter(x => !x.del), n || '')?.id || 0;
 const mk = (k, n) => k === 't' ? (y => ({ n: yarnName(y), ...y }))(yarnOf(n)) : { n };
 const known = () => { if (!LN) for (const k of ['P', 'T']) for (const n of mem[k]) if (typeof n === 'string' && n && !exact(db[k], n)) db[k].push({ id: Math.max(0, ...db[k].map(x => x.id)) + 1, ...mk(k.toLowerCase(), n.slice(0, 40)) }); };
-const remember = (k, id) => { if (!form || form.id || !names[k] || !id || (k === 't' && (unk(id) || form.kind !== 'move'))) return; { const x = db[names[k]].find(x => x.id === id); mem[k] = x.no || x.n; } keep(); };
+const remember = (k, id) => { if (!form || form.id || k !== 'p' || !id) return; { const x = db[names[k]].find(x => x.id === id); mem[k] = x.no || x.n; } keep(); };
 
 /* ---------- الرسم: كل رسمة حجمها من الوزن ---------- */
 let gid = 0;
@@ -313,7 +313,22 @@ const dn = p => p.m.doc ? `إذن <bdi>${esc(p.m.doc)}</bdi>` : 'إذن بلا �
 const CFG = LN ? LN.cfg(db) : REAL.cfg || {}, HF = CFG.hf || 0; // المصبغة اللي إلها رقم حافظة، من البيانات
 const nextHf = () => { const l = db.M.filter(m => m.dh === HF && /^\d+$/.test(m.hf || '')).sort(byTime).slice(-5); return l.length ? String(Math.max(...l.map(m => +m.hf)) + 1) : ''; };
 const hfField = F => { if (!F.id && F.hf === undefined) F.hf = F.hfs = nextHf(); return fig('hf', 'رقم الحافظة', F.hfs && F.hf === F.hfs ? 'مقترح' : '', 0, 1); }; // بيتغيّر أو بينترك فاضي
-const lastDh = f => db.M.filter(m => m.k === 'R' && m.f === f && m.dh).sort(byTime).at(-1)?.dh || 0;
+// ذاكرة كل اسم لوحده، من الحركات نفسها: المصدر لأي مصنع وأي خيط، والمصنع أي خام ولأي مصبغة. اللي اختاره بإيده (h) ما بينكتب فوقه، واللي طلع لحاله (au) مكتوب جنبه
+const lastM = ok => db.M.reduce((b, m) => ok(m) && (!b || byTime(b, m) < 0) ? m : b, null), inUse = (l, id) => !!id && db[l].some(x => x.id === id && !x.del && !x.u);
+function recall(F) {
+  if (F.id) return; const h = F.h ||= {}, au = F.au ||= {}, S = F.k === 'S', known = m => inUse('T', m.t); for (const k of ['f', 't', 'dh']) if (F[k] && F[k] !== au[k]) h[k] = 1;
+  const set = (k, v) => { if (h[k]) return; v ||= 0; if (k === 't' && F.t !== v) delete F.tno; F[k] = au[k] = v; };
+  if (F.kind === 'book') return set('t', [lastM(m => m.k === 'S' && m.p === F.p && known(m)), db.K.filter(k => k.p === F.p && known(k)).sort(byTime).at(-1)].filter(Boolean).sort(byTime).at(-1)?.t);
+  if (isBuy(F)) { const n = (F.buy || '').trim(), l = lastM(m => m.buy && m.buy === n && inUse('H', m.dh)) || lastM(m => m.buy && inUse('H', m.dh)); return set('dh', l?.dh); }
+  if (S) { const to = F.p ? [...new Set(db.M.filter(m => m.k === 'S' && m.p === F.p && m.f).map(m => m.f))] : []; set('f', to.length === 1 && inUse('F', to[0]) ? to[0] : 0); } else set('f', 0); // بيبعت لأكتر من مصنع: بيختار هو
+  if (S) set('t', ((F.p && F.f && lastM(m => m.k === 'S' && m.p === F.p && m.f === F.f && known(m))) || (F.p && lastM(m => m.k === 'S' && m.p === F.p && known(m))) || (F.f && lastM(m => m.k === 'S' && m.f === F.f && known(m))) || 0).t);
+  else {
+    const l = F.f && (lastM(m => m.k === 'R' && m.f === F.f && known(m)) || lastM(m => m.k === 'S' && m.f === F.f && known(m)));
+    if (!F.multi && !h.t) { set('t', l?.t); if (l?.w && inUse('W', l.w)) F.w = l.w; else delete F.w; }
+    if (!F.to) set('dh', F.f && lastM(m => m.k === 'R' && m.f === F.f && inUse('H', m.dh))?.dh);
+  }
+}
+const lbA = (F, k, n) => `<span class="lb">${n}${!F.id && F[k] && F.au?.[k] === F[k] && !F.h[k] ? (n.endsWith('؟') ? ' ' : '، ') + 'متل آخر مرة' : ''}</span>`;
 const tapR = m => m.k === 'R' && !m.z && !m.to ? `data-a="perm" data-id="${m.id}"` : `data-a="edit" data-id="${m.id}"`;
 const dyeTxt = m => m.k !== 'R' || m.z || m.to ? '' : (p => p.st === 'wait' ? 'ناطر تشكيل' : p.st === 'done' ? 'خلص بالمصبغة' : 'بالمصبغة')(dye(db, m));
 const WR = new Set(['new', 'settle', 'edit', 'book', 'kedit', 'kclose', 'rename', 'pickt', 'save', 'del', 'shape', 'rest', 'medit', 'unz', 'rare', 'fixb', 'twow', 'dw']);
@@ -459,7 +474,7 @@ const askBox = (l, v, at = '') => `<div class="ask"><b>في ${KG(l)} بلا لو
 
 /* ---------- شبابيك التصبيغ ---------- */
 const kinds4 = k => `<div class="two k3" style="margin-top:6px">${[['S', 'خيط داخل', 'للمصنع'], ['R', 'خام خارج', 'من المصنع للمصبغة'], ['shape', 'تشكيل الإذن', 'بالمصبغة']].map(([v, t, w]) => `<button class="chip kd" data-a="kind" data-v="${v}" aria-pressed="${k === v}"><b>${t}</b><small>${w}</small></button>`).join('')}</div><button class="lnk" data-a="rare">حركة تانية: بيع، نقل، تصليح</button>`;
-const newMove = k => k === 'shape' ? { kind: 'shape', gen: 1, r: 0, of: ui.view === 'f' ? ui.f : 0, cs: [], u: 0 } : { kind: 'move', k, f: ui.view === 'f' ? ui.f : 0, p: ui.view === 's' && ui.p ? ui.p : byName('p', mem.p || CFG.src), t: byName('t', mem.t) || 1, d: ago(0), kg: '', doc: '', n: '' };
+const newMove = k => k === 'shape' ? { kind: 'shape', gen: 1, r: 0, of: ui.view === 'f' ? ui.f : 0, cs: [], u: 0 } : { kind: 'move', k, f: ui.view === 'f' ? ui.f : 0, p: ui.view === 's' && ui.p ? ui.p : byName('p', mem.p || CFG.src), t: 0, d: ago(0), kg: '', doc: '', n: '' };
 const RARE = [['Y', 'خيط خارج', 'من المصنع: بيع، لمصنع تاني، للمورّد، لعندي'], ['RX', 'خام خارج، مو للمصبغة', 'من المصنع: بيع، أو لعندي'], ['back', 'خام خارج بلا صبغ', 'من المصبغة: لعندي، للمصنع، بيع'], ['move', 'خام لمصبغة تانية', 'من مصبغة لمصبغة'], ['fix', 'جاهز داخل للتصليح', 'بيرجع للمصبغة لتصلّحه']];
 const rareForm = () => ({ title: 'حركة تانية', nofoot: 1, body: `<div class="grp" style="margin-top:8px">${RARE.filter(x => !form.r || !['Y', 'RX'].includes(x[0])).map(([v, t, w]) => `<button class="mv" data-a="rk" data-v="${v}"><span><b>${t}</b><small>${w}</small></span></button>`).join('')}</div>` });
 const newRare = (v, r) => v === 'Y' ? { kind: 'xy', k: 'Y', f: ui.view === 'f' ? ui.f : 0, t: 0, to: '', d: ago(0), kg: '', n: '', doc: '' } : v === 'RX' ? { ...newMove('R'), to: 'sale' } : { kind: 'dy', k: 'D', v, r: r || 0, c: r ? dc1(v, r) : -1, to: '', dh: 0, d: ago(0), kg: '', n: '' };
@@ -721,10 +736,10 @@ const keepK = (F, kg) => { const o = F.id && db.M.find(m => m.id === F.id); retu
 const isBuy = F => F.k === 'R' && !F.to && !!(F.bt ?? F.buy);
 const from2 = F => `<div class="fd"><span class="lb">الخام من وين؟</span><div class="chips">${[[0, 'من مصنع'], [1, 'مشترى']].map(([v, t]) => `<button class="chip${v ? ' gdc' : ''}" data-a="set" data-k="bt" data-v="${v}" aria-pressed="${isBuy(F) === !!v}">${t}</button>`).join('')}</div></div>`;
 function buyForm() {
-  const F = form, kg = total(F.kg), dw = total(F.dw), L = db.M.filter(m => m.buy).sort(byTime).reverse(), W = [...new Set(L.map(m => m.buy))].slice(0, 6); if (!F.dh) F.dh = L.find(m => m.dh)?.dh || 0;
+  const F = form, kg = total(F.kg), dw = total(F.dw), L = db.M.filter(m => m.buy).sort(byTime).reverse(), W = [...new Set(L.map(m => m.buy))].slice(0, 6); recall(F);
   return { title: F.id ? 'تعديل خام خارج' : 'تسجيل حركة', ok: has('buy') && F.dh && kg > 0, save: F.id ? 'حفظ التعديل' : 'حفظ', more: F.id ? '' : 'حفظ وتشكيل',
     body: `${F.id ? '' : kinds4('R')}${from2(F)}${txt('buy', 'اشتريته من مين؟')}${W.length ? `<div class="chips" style="margin-top:8px">${W.map(n => `<button class="chip" data-a="set" data-k="buy" data-v="${esc(n)}" aria-pressed="${(F.buy || '').trim() === n}">${esc(n)}</button>`).join('')}</div>` : ''}${(l => l && `<div class="fd"><span class="lb">أي خام؟</span><div class="chips">${l}</div></div>`)(wChipsR(w => !w.t))}
-<div class="fd"><span class="lb">المصبغة</span>${chips('dh', db.H, 'مصبغة جديدة')}</div>${fig('kg', F.dw || F.dwo ? 'وزن الخام من البايع' : 'وزن الخام', 'كيلو', 1)}${F.dw || F.dwo ? `${fig('dw', 'وزن الخام بالمصبغة', 'كيلو')}${kg && dw ? `<p class="sub" style="margin-top:8px">${dwT(kg, dw, 'البايع')}.</p>` : ''}` : '<button class="lnk" data-a="dw">المصبغة وزنته غير هيك؟</button>'}
+<div class="fd">${lbA(F, 'dh', 'المصبغة')}${chips('dh', db.H, 'مصبغة جديدة')}</div>${fig('kg', F.dw || F.dwo ? 'وزن الخام من البايع' : 'وزن الخام', 'كيلو', 1)}${F.dw || F.dwo ? `${fig('dw', 'وزن الخام بالمصبغة', 'كيلو')}${kg && dw ? `<p class="sub" style="margin-top:8px">${dwT(kg, dw, 'البايع')}.</p>` : ''}` : '<button class="lnk" data-a="dw">المصبغة وزنته غير هيك؟</button>'}
 <div class="res">ما بينقص من خيطك عند أي مصنع.</div><div class="g2">${fig('doc', 'رقم الإذن', '', 0, 1)}${F.dh === HF ? hfField(F) : ''}</div>${dateField()}${noteField('ملاحظات')}` };
 }
 const okNo = n => /^\d+(\/\d+)*$/.test(n || '');
@@ -735,7 +750,7 @@ function slipNo(F) {
 }
 function moveForm() {
   if (isBuy(form)) return buyForm();
-  const F = form, S = F.k === 'S'; if (!S && !F.to && F.f && !F.dh) F.dh = lastDh(F.f); const own = F.f ? typesOf(db, F.f).map(t => t.id) : [], T = db.T.filter(t => !t.u || t.id === F.t || F.ts?.includes(t.id)).sort((a, b) => own.includes(b.id) - own.includes(a.id) || a.id - b.id), kg = total(F.kg);
+  const F = form, S = F.k === 'S'; recall(F); const own = F.f ? typesOf(db, F.f).map(t => t.id) : [], T = db.T.filter(t => !t.u || t.id === F.t || F.ts?.includes(t.id)).sort((a, b) => own.includes(b.id) - own.includes(a.id) || a.id - b.id), kg = total(F.kg);
   const dw = !S && !F.to ? total(F.dw) : 0, wt = { ...(dw ? { dw, ...(F.uw ? { uw: 1 } : {}) } : {}), ...keepK(F, kg) }; let res = '', hint = '', SP = null;
   const multi = !S && F.multi, late = w => w.lastSettle && F.d < w.lastSettle.d;
   if (multi) {
@@ -768,7 +783,7 @@ function moveForm() {
   const rep = tw ? `<p class="hint">${tw.sure ? `رقم الوصل ${esc(F.doc)} مسجّل من قبل${F.p ? ' من نفس المصدر' : ''}` : `في وصل بنفس الرقم ${esc(F.doc)} ${tw.m.p ? `من ${esc(pn(tw.m.p))}` : 'بلا مصدر'}`}: ${esc(fn(tw.m.f))}، ${KG(tw.m.kg)}، ${near(tw.m.d)}. ${tw.sure ? 'فيك تحفظ هيك.' : 'تأكد إنو مو نفسه.'}</p>` : '';
   return { title: F.id ? (S ? 'تعديل خيط داخل' : 'تعديل خام خارج') : F.to ? 'خام خارج، مو للمصبغة' : 'تسجيل حركة', ok: F.f && (multi ? SP.ok : F.t && kg > 0) && !(S && tyOf(F.t)?.mu && !okNo(F.tno)) && (!F.to || toOk(F)), save: F.id ? 'حفظ التعديل' : 'حفظ', more: !F.id && !S && !F.to ? 'حفظ وتشكيل' : '',
     body: `${F.id || F.to ? '' : kinds4(F.k)}${S || F.to ? '' : from2(F)}
-${S ? `<div class="fd"><span class="lb">المصدر</span>${chips('p', db.P, 'مصدر جديد')}</div>` : ''}<div class="fd"><span class="lb">المصنع</span>${chips('f', db.F, 'مصنع جديد')}</div><div class="fd"><span class="lb">${S || multi ? 'نوع الخيط' : 'أي خام؟'}</span>${chips('t', T, S || multi ? 'نوع جديد' : 'خيط جديد')}${S && tyOf(F.t)?.mu ? slipNo(F) : S ? keepK(F, kg).tno && keepK(F, kg).tno !== tyOf(F.t)?.no ? `<p class="sub" style="margin-top:8px">نمرته <bdi>${esc(F.tno)}</bdi>، ومحسوب على رصيد ${esc(tn(F.t))}.</p>` : '' : `<button class="lnk" data-a="multi">${multi ? 'رجّعه نوع خيط واحد' : 'الخام من كذا نوع خيط؟'}</button>`}</div>${S ? '' : F.to ? pickTo([...(db.Y.some(y => y.r === F.id) ? [] : [['', 'للمصبغة']]), ['sale', TO.sale], ['me', TO.me], ['oth', TO.oth]], F.to) : `<div class="fd"><span class="lb">المصبغة</span>${chips('dh', db.H, 'مصبغة جديدة')}</div>`}
+${S ? `<div class="fd"><span class="lb">المصدر</span>${chips('p', db.P, 'مصدر جديد')}</div>` : ''}<div class="fd">${lbA(F, 'f', 'المصنع')}${chips('f', db.F, 'مصنع جديد')}</div><div class="fd">${lbA(F, multi ? '' : 't', S || multi ? 'نوع الخيط' : 'أي خام؟')}${chips('t', T, S || multi ? 'نوع جديد' : 'خيط جديد')}${S && tyOf(F.t)?.mu ? slipNo(F) : S ? keepK(F, kg).tno && keepK(F, kg).tno !== tyOf(F.t)?.no ? `<p class="sub" style="margin-top:8px">نمرته <bdi>${esc(F.tno)}</bdi>، ومحسوب على رصيد ${esc(tn(F.t))}.</p>` : '' : `<button class="lnk" data-a="multi">${multi ? 'رجّعه نوع خيط واحد' : 'الخام من كذا نوع خيط؟'}</button>`}</div>${S ? '' : F.to ? pickTo([...(db.Y.some(y => y.r === F.id) ? [] : [['', 'للمصبغة']]), ['sale', TO.sale], ['me', TO.me], ['oth', TO.oth]], F.to) : `<div class="fd">${lbA(F, 'dh', 'المصبغة')}${chips('dh', db.H, 'مصبغة جديدة')}</div>`}
 ${fig('kg', S ? 'وزن الخيط' : !F.to && (F.dw || F.dwo) ? 'وزن الخام من المصنع' : multi ? 'وزن الخام كله' : 'وزن الخام', 'كيلو', 1)}${multi && F.ts.length > 1 ? `<div class="g2">${F.ts.map(t => fig('p' + t, `<i class="dot" style="--c:${col(t)}"></i>منه ${esc(tn(t))}`, 'كيلو', 0, 0, SP.fill === t ? SP.parts.find(p => p.t === t).kg : 0)).join('')}</div>` : ''}${S || F.to ? '' : F.dw || F.dwo ? `${fig('dw', 'وزن الخام بالمصبغة', 'كيلو')}${kg && dw ? `<div class="fd"><span class="lb">${dwT(kg, dw)}. حساب المصنع على أنو وزن؟</span>${wChips(kg, dw, F.uw)}</div>` : ''}` : '<button class="lnk" data-a="dw">المصبغة وزنته غير هيك؟</button>'}${res}${hint}
 ${S ? `<div class="g2">${fig('doc', 'رقم الوصل', '', 0, 1)}${fig('n', 'عدد العلب', '', 0, 3)}</div>${rep}` : `<div class="g2">${fig('doc', 'رقم الإذن', '', 0, 1)}${fig('fd', 'رقم وصل المصنع', F.fd ? '' : 'اختياري', 0, 1)}${fig('mc', 'الماكينة', '', 0, 1)}${F.dh === HF ? hfField(F) : ''}</div>`}${dateField()}${noteField('ملاحظات')}` };
 }
@@ -797,13 +812,13 @@ ${q}${res}${dateField()}<div class="fd"><label for="fnote">ملاحظة</label><
 
 const noteField = (t = 'ملاحظة') => `<div class="fd"><label for="fnote">${t}</label><input class="tx" id="fnote" maxlength="120" autocomplete="off" value="${esc(form.note || '')}"></div>`;
 function bookForm() {
-  const F = form, kg = total(F.kg), T = db.T.filter(t => !t.u), was = F.id && booking(db, db.K.find(k => k.id === F.id)), oth = F.p && F.t && !F.id && openOf(db, F.p, F.t);
+  recall(form); const F = form, kg = total(F.kg), T = db.T.filter(t => !t.u), was = F.id && booking(db, db.K.find(k => k.id === F.id)), oth = F.p && F.t && !F.id && openOf(db, F.p, F.t);
   const wait = F.p && F.t && !F.id && !oth ? r2(db.M.filter(m => m.k === 'S' && m.p === F.p && m.t === F.t && !m.b && !m.x).reduce((s, m) => s + m.kg, 0)) : 0;
   const same = was && was.k.t === F.t, dr = same ? r2(was.drawn - was.back) : wait;
   let res = kg && F.p && F.t ? was?.k.close && same ? `<div class="res">فرق التصفية بيصير <b>${diffTxt(r2(dr - kg))}</b></div>` : dr ? `<div class="res">${was ? 'سحبت منه' : 'في وصولات ناطرة بلا تثبيت، بتنزل منه:'} ${KG(dr)}، و${dr > kg ? 'الزيادة' : 'الباقي'} <b>${KG(Math.abs(r2(kg - dr)))}</b></div>` : '' : '';
   if (oth) res += `<p class="hint">في تثبيت مفتوح لنفس الخيط، باقي منه ${KG(booking(db, oth).left)}. السحب بيضل عليه لحد ما تصفّيه، وبعدها على هاد.</p>`;
   return { title: F.id ? 'تعديل تثبيت' : 'تثبيت جديد', ok: F.p && F.t && kg > 0, save: F.id ? 'حفظ التعديل' : 'حفظ التثبيت',
-    body: `${F.id ? `<p class="lead" style="margin-top:6px">${esc(pn(F.p))}</p>` : `<div class="fd" style="margin-top:6px"><span class="lb">المصدر</span>${chips('p', db.P, 'مصدر جديد')}</div>`}<div class="fd"><span class="lb">نوع الخيط</span>${chips('t', T, 'نوع جديد')}</div>${fig('kg', 'الكمية اللي ثبّتها', 'كيلو', 1)}${res}${dateField()}${noteField('ملاحظات')}` };
+    body: `${F.id ? `<p class="lead" style="margin-top:6px">${esc(pn(F.p))}</p>` : `<div class="fd" style="margin-top:6px"><span class="lb">المصدر</span>${chips('p', db.P, 'مصدر جديد')}</div>`}<div class="fd">${lbA(F, 't', 'نوع الخيط')}${chips('t', T, 'نوع جديد')}</div>${fig('kg', 'الكمية اللي ثبّتها', 'كيلو', 1)}${res}${dateField()}${noteField('ملاحظات')}` };
 }
 function closeForm() {
   const F = form, b = booking(db, db.K.find(k => k.id === F.id)), d = b.diff;
@@ -893,7 +908,7 @@ function edit(id) {
 function saveNew() {
   const key = form.add || 'c', n = ($('newname').value + (key === 't' || key === 'c' ? ' ' + (form.nc || '') : '')).trim().replace(/\s+/g, ' '), l = key === 'f' ? db.F : key === 'p' ? db.P : key === 'dh' ? db.H : db.T; if (key === 'c') return act.pickc({ dataset: { v: n } }); if (!n) return ['t', 'c'].includes(key) ? 0 : $('newname').focus(); if (key === 't' && /^\/|\/$/.test(form.nc || '')) return;
   const same = exact(l, n);
-  const use = i => { if (key === 't' && form.multi) { if (!form.ts.includes(i)) form.ts.push(i); } else { form[key] = i; remember(key, i); } };
+  const use = i => { if (key === 't' && form.multi) { if (!form.ts.includes(i)) form.ts.push(i); } else { form[key] = i; (form.h ||= {})[key] = 1; remember(key, i); } };
   if (same) { if (same.del) { delete same.del; use(same.id); form.add = form.nn = ''; sheet(); draw(); return say(`${esc(same.n)} رجع للقائمة`); } use(same.id); form.add = form.nn = ''; sheet(); return say(`${esc(same.n)} موجود من قبل، واخترته إلك`); }
   const x = { id: LN ? db.next++ : Math.max(0, ...l.map(x => x.id)) + 1, ...mk(key, n) }; l.push(x); if (names[key]) { mem[names[key]].push(n); keep(); } use(x.id); form.add = form.nn = ''; sheet(); draw();
 }
@@ -907,7 +922,7 @@ const act = {
 perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b => { ui.dt = b.dataset.v; if (ui.view !== 'dye') { ui.dh = 0; go('dye'); } else { dir = 't'; draw(); } }, hd: b => { ui.dh = ui.dh === +b.dataset.v ? 0 : +b.dataset.v; dir = 't'; draw(); }, who: () => { ui.me = 0; undo = null; toast.hidden = true; draw(); }, as: b => { const id = form.u[+b.dataset.i].id; putTeam(); closeTo(0); ui.me = id; undo = null; toast.hidden = true; draw(true); }, look: b => { setLook(b.dataset.v); sheet(); }, cfg: () => openSheet({ kind: 'cfg', lim: String(db.lim || 1) }),
   cz: b => { const h = +b.dataset.v, z = form.zs ||= {}; if (z[h]) { db.Z = db.Z.filter(x => x.id !== z[h]); delete z[h]; } else z[h] = zeroAt(h).id; sheet(); draw(); },
   rare: b => { if (b.dataset.id) return openSheet({ kind: 'rare', r: +b.dataset.id }); form = { kind: 'rare', r: 0 }; sheet(); sh.querySelector('.shb').scrollTop = 0; }, rk: b => { form = newRare(b.dataset.v, form.r); sheet(); sh.querySelector('.shb').scrollTop = 0; },
-  set: b => { const v = b.dataset.v; form[b.dataset.k] = /^-?\d+$/.test(v) ? +v : v; if (b.dataset.k === 'f') form.t = 0; if (b.dataset.k === 'bt') delete form.w; sheet(); }, fixb: b => { const o = snap(); db.M.find(m => m.id === +b.dataset.id).back = ago(0); draw(); say('وصل من التصليح، ورجع للجاهز', o); },
+  set: b => { const v = b.dataset.v; form[b.dataset.k] = /^-?\d+$/.test(v) ? +v : v; if (b.dataset.k === 'f') form.t = 0; if (b.dataset.k === 'bt') { delete form.w; if (form.h) form.h.t = 0; if (form.au) form.t = form.au.t || 0; } sheet(); }, fixb: b => { const o = snap(); db.M.find(m => m.id === +b.dataset.id).back = ago(0); draw(); say('وصل من التصليح، ورجع للجاهز', o); },
   names: () => openSheet({ kind: 'names', k: 't', ask: null }), nk: b => { Object.assign(form, { k: b.dataset.v, q: '', ask: null }); sheet(); }, nask: b => { const v = b.dataset.v; form = { ...(form.kind === 'names' ? form : { kind: 'names', k: 't' }), ...(b.dataset.k ? { k: b.dataset.k } : {}) }; form.ask = v === undefined ? null : form.k === 'c' ? v : +v; sheet(); sh.querySelector('.shb').scrollTop = 0; }, ndel: nameDel,
   nres: b => { const o = snap(), v = b.dataset.v; if (form.k === 'c') db.CX = db.CX.filter(n => n !== v); else delete NK[form.k][1]().find(x => x.id === +v).del; sheet(); draw(); say('رجع الاسم', o); },
   stmt: b => { const f = +b.dataset.f || 0, t = +b.dataset.t || 0, g = () => { ui.bf = f; ui.bt = t; ui.all = false; if (ui.view === 'bayan') draw(true); else go('bayan'); }; form ? closeThen(g) : g(); }, bsel: b => { ui[b.dataset.k] = +b.dataset.v; ui.all = false; draw(); }, sg: b => { ui.sa = false; pickR('sg', 's', b); }, sa: () => { ui.sa = true; draw(); }, rg: b => { ui.rg = b.dataset.v; ui.all = false; if (ui.rg === 'r' && !ui.d2) { ui.d2 = ago(0); ui.d1 = ago(30); } draw(); },
@@ -925,8 +940,8 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   rest: b => { if (!b.dataset.id) { form.rest = b.dataset.v; return sheet(); } const o = snap(); db.Y.find(y => y.r === +b.dataset.id).rest = b.dataset.v; draw(); say(b.dataset.v === 'left' ? 'ضل باقي بلا لون على الإذن' : 'انحسب فرق وزن', o); },
   zero: () => { form.zd = zeroAt(form.dh).id; sheet(); draw(); }, unzero: () => { db.Z = db.Z.filter(z => z.id !== form.zd); form.zd = 0; sheet(); draw(); }, unz: b => { const o = snap(); db.Z = db.Z.filter(z => z.id !== +b.dataset.id); sheet(); draw(); say('رجع الرصيد', o); },
   settle: () => { if (!typesOf(db, ui.f).length) return say('سجّل خيط داخل أول، وبعدها رصّد'); openSheet({ kind: 'settle', f: ui.f, t: ui.t || (typesOf(db, ui.f).length === 1 ? typesOf(db, ui.f)[0].id : 0), mode: 'mark', d: ago(0), note: '' }); },
-  close: () => closeTo(0), kind: b => { const k = b.dataset.v; if (form.kind !== 'move' || k.length > 1) { form = newMove(k); return sheet(); } form.k = k; if (form.multi && form.k === 'S') act.multi(); else sheet(); }, multi: () => { const F = form; F.multi = !F.multi; delete F.w; if (F.multi) F.ts = F.t ? [F.t] : []; else { F.t = F.ts[0] || 0; F.ts.forEach(t => delete F['p' + t]); } sheet(); },
-  pick: b => { const k = b.dataset.k; if (k === 't' && form.multi) { const t = +b.dataset.v; form.ts = form.ts.includes(t) ? form.ts.filter(x => x !== t) : form.ts.concat(t); delete form['p' + t]; form.add = ''; return sheet(); } form[k] = k === 'p' && form.p === +b.dataset.v ? 0 : +b.dataset.v; form.add = ''; if (k === 't') { delete form.tno; delete form.w; } remember(k, form[k]); sheet(); }, wk: b => { const w = db.W.find(w => w.id === +b.dataset.v); form.w = form.w === w.id && !w.t ? 0 : w.id; if (w.t) form.t = w.t; sheet(); }, tno: b => { form.tno = b.dataset.v; sheet(); },
+  close: () => closeTo(0), kind: b => { const k = b.dataset.v; if (form.kind !== 'move' || k.length > 1) { form = newMove(k); return sheet(); } form.k = k; if (form.multi && form.k === 'S') act.multi(); else sheet(); }, multi: () => { const F = form; F.multi = !F.multi; (F.h ||= {}).t = 1; delete F.w; if (F.multi) F.ts = F.t ? [F.t] : []; else { F.t = F.ts[0] || 0; F.ts.forEach(t => delete F['p' + t]); } sheet(); },
+  pick: b => { const k = b.dataset.k; if (k === 't' && form.multi) { const t = +b.dataset.v; form.ts = form.ts.includes(t) ? form.ts.filter(x => x !== t) : form.ts.concat(t); delete form['p' + t]; form.add = ''; return sheet(); } form[k] = k === 'p' && form.p === +b.dataset.v ? 0 : +b.dataset.v; form.add = ''; (form.h ||= {})[k] = 1; if (k === 't') { delete form.tno; delete form.w; } remember(k, form[k]); sheet(); }, wk: b => { const w = db.W.find(w => w.id === +b.dataset.v); form.w = form.w === w.id && !w.t ? 0 : w.id; if (w.t) form.t = w.t; (form.h ||= {}).t = 1; sheet(); }, tno: b => { form.tno = b.dataset.v; sheet(); },
   addnew: b => { form.add = form.add === b.dataset.k ? '' : b.dataset.k; form.nn = ''; form.nc = ''; sheet(); if (!['c', 't'].includes(form.add)) $('newname')?.focus(); }, savenew: saveNew,
   dt: b => { form.d = b.dataset.v; sheet(); }, mode: b => { form.mode = b.dataset.v; sheet(); }, waste: b => { form.waste = +b.dataset.v; sheet(); }, st: b => { form.t = +b.dataset.v; sheet(); },
   fig: b => openPad(b.dataset.k, +b.dataset.code || 0), key: b => key(b.dataset.v), next, padx: () => closeTo(1), save,
@@ -935,7 +950,7 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   lk: b => { const k = +b.dataset.v; ui.lk = ui.lk === k ? -1 : k; draw(); const e = v.querySelector(`[data-a=lk][data-v="${k}"]`); e?.focus({ preventScroll: true }); if (ui.lk === k) e?.nextElementSibling?.classList.add('new'); },
   ho: () => { ui.ho = !ui.ho; draw(); }, hg: b => pickR('hg', 'h', b), lg: b => pickR('lg', 'l', b), lo: b => { ui.lo = !!b.dataset.v; draw(); },
   sr: b => go('s', +b.dataset.p), pt: b => { ui.pt = +b.dataset.t; draw(); }, kb: b => { ui.kb = ui.kb === +b.dataset.id ? 0 : +b.dataset.id; draw(); },
-  book: () => openSheet({ kind: 'book', p: ui.view === 's' ? ui.p : byName('p', mem.p || CFG.src), t: (ui.view === 's' && ui.pt) || byName('t', mem.t) || 1, kg: '', d: ago(0), note: '' }),
+  book: () => openSheet({ kind: 'book', p: ui.view === 's' ? ui.p : byName('p', mem.p || CFG.src), t: (ui.view === 's' && ui.pt) || 0, kg: '', d: ago(0), note: '' }),
   kedit: b => { const k = db.K.find(k => k.id === +b.dataset.id); openSheet({ kind: 'book', id: k.id, p: k.p, t: k.t, kg: String(k.kg), d: k.d, note: k.note }); },
   kclose: b => { const k = db.K.find(k => k.id === +b.dataset.id); openSheet({ kind: 'kclose', id: k.id, d: k.close?.d || ago(0), note: k.close?.note || '' }); },
   rename: () => openSheet({ ...nameNew('t', ui.ht), from: '' }), nedit: b => { toast.hidden = true; const v = b.dataset.v, k = form.k; form = nameNew(k, v === undefined ? 0 : k === 'c' || /^t/.test(v) ? v : +v); sheet(); sh.querySelector('.shb').scrollTop = 0; }, nback: () => { form = { kind: 'names', k: form.k, q: '', ask: null }; sheet(); },
