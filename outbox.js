@@ -40,9 +40,13 @@
     const keep = () => cfg.store.setItem(NAME, JSON.stringify(S));
     const post = async o => (await (cfg.fetch || fetch)(cfg.url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: cfg.pin, key: cfg.key, who: cfg.who, ph: cfg.ph || '' }, o)) })).json();
     const wiped = async () => { const lost = S.q.length; if (cfg.wipe) await cfg.wipe(lost); for (const n of [NAME, FIG]) cfg.store.removeItem ? cfg.store.removeItem(n) : cfg.store.setItem(n, '{}'); Object.assign(S, { last: null, old: {}, q: [], pend: [], recs: null, over: {}, figrev: 0, next: 0, err: 'wipe', me: null }); try { await post({ pin: '', do: 'wiped', lost }); } catch (e) {} };
+    const lane = db => {
+      if (!S.me) return Math.max(db.next || 0, S.next); const a = S.me.base, z = a + 999999, own = n => n >= a && n <= z; let top = Math.max(a - 1, own(S.next) ? S.next - 1 : 0);
+      const see = x => { if (x && own(x.id) && x.id > top) top = x.id; }; for (const k of 'MYKFTPHZ') for (const x of db[k] || []) see(x); for (const y of db.Y || []) for (const c of y.c || []) { see(c); (c.r || []).forEach(see); } return top + 1;
+    };
     const take = c => {
       const over = {}; for (const k in S.over) over[k] = S.over[k].now; const wait = [...(c.wait || []), ...S.q.map(x => x.k), ...S.pend.map(x => x.k)].map(w => typeof w === 'string' && S.was[w] ? { k: w, was: S.was[w] } : w), r = F.build(Object.assign({}, c, { wait }), over);
-      r.db.next = Math.max(r.db.next, S.next, S.me ? S.me.base : 0); S.next = r.db.next; S.last = follow(S, units(r.db)); S.recs = F.records(r.db); keep(); return r;
+      r.db.next = lane(r.db); S.next = r.db.next; S.last = follow(S, units(r.db)); S.recs = F.records(r.db); keep(); return r;
     };
     const api = {
       units, diff, data: S, on: () => !!S.last,

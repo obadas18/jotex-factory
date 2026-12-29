@@ -16,7 +16,28 @@ window.LINK = (() => {
     try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
     try { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name); } catch (e) {}
   }
-  const make = pin => Outbox.create({ store, url: c.url, key: c.key, who: c.who, ph: phone(), pin, figs: Figures, wipe });
+  /* الأسماء والنمر: بالتسجيل بيضل n وno متل ما هنن بالإكسل، وs = كيف بيبيّنوا هون. فتغيير الاسم ما بيغيّر ولا سطر بالإكسل.
+     بالصفحة العكس: n وno اللي بيبيّنوا، وx اللي بالإكسل. الألوان: cn = {الاسم بالإكسل: الاسم هون} */
+  const NM = ['T', 'F', 'P', 'H'], canon = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+  let src0 = new Map();
+  function show(db, src) {
+    src0 = new Map(); for (const k of NM) for (const x of src[k] || []) src0.set(k + x.id, x); for (const y of src.Y || []) src0.set('Y' + y.id, y);
+    for (const k of NM) for (const x of db[k] || []) if (x.s) { x.x = k === 'T' ? { n: x.n, no: x.no || '', nm: x.nm || '' } : { n: x.n }; Object.assign(x, x.s); delete x.s; }
+    const cn = db.cn || {}, d = n => cn[n] || n; if (Object.keys(cn).length) { for (const y of db.Y) for (const c of y.c) c.n = d(c.n); db.C = db.C.map(d); if (db.CX) db.CX = db.CX.map(d); }
+  }
+  function hide(o) { // اللي ما تغيّر بيرجع هو نفسه حرف بحرف، حتى ما ينبعت شي ما صار
+    const was = (k, x) => { const a = src0.get(k + x.id); return a && canon(a) === canon(x) ? a : x; };
+    for (const k of NM) o[k] = (o[k] || []).map(x => { if (!x.x) return was(k, x); const { x: e, ...y } = x, s = { n: y.n }; if (k === 'T') { s.no = y.no || ''; s.nm = y.nm || ''; if (y.mu) s.mu = 1; delete y.mu; } return was(k, { ...y, ...e, s }); });
+    const back = new Map(Object.entries(o.cn || {}).map(([a, b]) => [b, a])), e = n => back.get(n) || n; if (back.size) { o.C = o.C.map(e); if (o.CX) o.CX = o.CX.map(e); }
+    o.Y = o.Y.map(y => was('Y', back.size ? { ...y, c: y.c.map(c => ({ ...c, n: e(c.n) })) } : y)); return o;
+  }
+  // الإكسل ما بيعرف غير النمرة، ونفس النمرة ممكن تكون لخيطين. الوصل اللي نمرته ما تغيّرت بالإكسل بيضل على خيطه
+  function build(c, over) {
+    const r = Figures.build(c, over), all = { ...c.rec, ...over }, no = m => nm(m.tno) || (t => t ? nm(t.no || t.nm || t.n) : '')(r.db.T.find(t => t.id === m.t));
+    for (const m of r.db.M) { if (m.k !== 'S' || !all['NM_' + m.id]) continue; const o = JSON.parse(all['NM_' + m.id]); if (o.t === m.t && nm(o.tno) === nm(m.tno)) continue; if (no(o) !== no(m) || !r.db.T.some(t => t.id === o.t)) continue; m.t = o.t; if (o.tno) m.tno = o.tno; else delete m.tno; }
+    r.db.T = r.db.T.filter(t => t.id < 9e8 || all['NT_' + t.id] || r.db.M.some(m => m.t === t.id) || (r.db.K || []).some(k => k.t === t.id)); return r;
+  }
+  const make = pin => Outbox.create({ store, url: c.url, key: c.key, who: c.who, ph: phone(), pin, figs: { ...Figures, build }, wipe });
   const gone = () => { location.hash = ''; location.reload(); };
 
   /* ---------- الدخول (gate.js) ---------- */
@@ -55,12 +76,12 @@ window.LINK = (() => {
   // أرقام التسجيل لازم تضل من مليون هالموبايل، والتثبيت اللي بيحطه التطبيق لحاله على وصل من الإكسل مو تعديل منه
   function prep(db, src, next) {
     const m0 = new Map(src.M.map(m => [m.id, m])); auto = new Map(); for (const m of db.M) { const o = m0.get(m.id); if (o && o.b !== m.b) auto.set(m.id, o); }
-    miss = ['CX', 'U'].filter(k => !(k in src));
+    miss = ['CX', 'U'].filter(k => !(k in src)); show(db, src);
     const l = ['M', 'Y', 'K', 'Z', 'F', 'T', 'P', 'H'].flatMap(k => (db[k] || []).map(x => x.id)).concat(db.Y.flatMap(y => y.c.map(x => x.id))).filter(mine);
     db.next = Math.max(me().base, ...l.map(x => x + 1), mine(next) ? next : 0, mine(c.nx) ? c.nx : 0);
   }
   const bare = ({ b, ...m }) => JSON.stringify(m);
-  const clean = db => { const o = { ...db, M: db.M.map(m => { const s = auto.get(m.id); return s && bare(s) === bare(m) ? s : m; }) }; if (miss.includes('CX') && !o.CX?.length) delete o.CX; if (miss.includes('U')) delete o.U; return o; };
+  const clean = db => { const o = { ...db, M: db.M.map(m => { const s = auto.get(m.id); return s && bare(s) === bare(m) ? s : m; }) }; if (miss.includes('CX') && !o.CX?.length) delete o.CX; if (miss.includes('U')) delete o.U; return hide(o); };
   function rec(db) {
     if (!box || !me().rec) return; if (db.next !== c.nx && mine(db.next)) { c.nx = db.next; put(c); }
     if (box.record(clean(db))) { clearTimeout(dirty); dirty = setTimeout(sync, 400); }

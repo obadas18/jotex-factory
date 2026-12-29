@@ -117,7 +117,7 @@ function setYarn(db, m, t) {
 const yarnName = t => [t.nm, t.no].filter(Boolean).join(' ');
 const yarnOf = s => { const no = (s.match(/\d+\s*\/\s*\d+/) || [''])[0]; return { no: no.replace(/\s/g, ''), nm: s.replace(no, ' ').trim().replace(/\s+/g, ' ') }; };
 const hits = (l, s) => { const q = plain(s); return q ? l.filter(x => !x.u && plain(x.n).includes(q)) : []; };
-const exact = (l, s) => { const q = plain(s); return q ? l.find(x => plain(x.n) === q) || l.find(x => !x.u && [x.no, x.nm].some(y => y && plain(y) === q)) : null; };
+const exact = (l, s) => { const q = plain(s); return q ? l.find(x => plain(x.n) === q) || l.find(x => !x.u && [x.no, x.nm].some(y => y && plain(y) === q)) || l.find(x => x.x && x.x.no === undefined && plain(x.x.n) === q) : null; };
 const plain = s => s.trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
 // الآلة الحاسبة: + − × ÷، والضرب والقسمة قبل. العملية الناقصة بالآخر ما بتنحسب
 const total = s => {
