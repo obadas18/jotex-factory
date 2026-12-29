@@ -347,9 +347,10 @@ const rowsC = p => `<span class="cols2">${p.c.map(c => `<span class="${cst(p, c)
 const card = (p, _, l) => cardOf(p, l !== undefined && ui.view === 'dye' && p.c.length);
 const cardOf = (p, full) => `<button class="f pm" data-a="perm" data-id="${p.m.id}"><span class="r"><span class="nm">${dn(p)}${p.m.note || p.y?.note || p.c.some(c => c.x.r.some(r => r.note)) ? NI : ''}</span><span class="kg">${p.st === 'done' ? `<small>وصل</small> ${N(p.k)}` : `${N(p.rem)}<small>${p.st === 'wait' ? 'كيلو' : 'باقي'}</small>`}</span></span>${full ? `<span class="sb">${esc(fn(p.m.f))}، ${esc(hn(dh(p)))}</span>${rowsC(p)}` : ''}<span class="ft"><span class="keys">${full ? '' : `<span>${esc(fn(p.m.f))}</span><span>${esc(hn(dh(p)))}</span>`}${p.st === 'wait' ? '<span>ناطر تشكيل</span>' : ''}${p.fix ? `<span><b>${KG(p.fix)} بالتصليح</b></span>` : ''}${full ? `<span><b>${cameT(p)}</b></span>` : ''}${p.st === 'done' ? (l => l.pct === null ? '' : `<span class="${LC(l.z).trim()}">${l.z < 0 ? 'زيادة' : 'هالك'} <b>${lossP(l)}</b></span>`)(loss(p)) : ''}${p.left && p.st !== 'wait' ? `<span style="color:var(--warn);font-weight:700">${KG(p.left)} بلا لون</span>` : ''}</span><span class="last">${p.st === 'done' ? near(p.m.d) : ageT(p.m.d)}</span></span></button>`;
 
-const TAB = { wait: 'ناطر تشكيل', in: 'بالمصبغة', done: 'خلص' };
+const TAB = { wait: 'ناطر تشكيل', in: 'بالمصبغة', done: 'خلص', loss: 'الهالك' };
 const dyeSet = () => permits(db).filter(p => !ui.dh || dh(p) === ui.dh);
 function dyeList() {
+  if (ui.dt === 'loss') return lossList(dyeSet());
   const l = dyeSet().filter(p => p.st === ui.dt).sort(newest);
   return l.length ? `<div class="list">${l.map(card).join('')}</div>` : `<p class="empty">${ui.dt === 'wait' ? 'كل الأذونات تشكّلت.' : 'ما في أذونات هون.'}</p>`;
 }
@@ -363,7 +364,7 @@ function dyeView() {
   return `<section class="hero"><div class="w">${head2(`<p class="lead">الباقي ${one ? 'عند ' + esc(hn(one)) : 'بالمصابغ'}</p>${BIG(add(act, 'rem'))}<p class="sub">${perms(act.length)}${n('wait') ? `، منهن ${n('wait') === act.length ? 'كلهن' : N(n('wait'))} ناطر تشكيل` : ''}.</p>`, side(160, 110, vats(heap(act.flatMap(p => p.c.filter(c => c.st !== 'done').map(c => [c.x.n, c.open]))))))}
 <div class="dhs">${H.map(x => `<button data-a="hd" data-v="${x.h.id}" aria-pressed="${one === x.h.id}"><span class="r"><b>${esc(x.h.n)}</b><strong>${N(x.kg)}</strong></span></button>`).join('')}</div>
 ${one ? `<div class="eq"><dl><div><dt>خام دخل المصبغة، بكسوره</dt><dd>${N(add(S.map(p => p.m), 'kg'))}</dd></div>${add(S, 'back') + add(S, 'move') ? `<div><dt>خام طلع بلا صبغ</dt><dd><bdi>−${num(r2(add(S, 'back') + add(S, 'move')))}</bdi></dd></div>` : ''}<div><dt>خام وصل</dt><dd>${N(add(S, 'a'))}</dd></div><div><dt>جاهز استلمته</dt><dd>${N(add(S, 'k'))}</dd></div>${add(S, 'fix') ? `<div><dt>جاهز بالتصليح</dt><dd>${N(add(S, 'fix'))}</dd></div>` : ''}</dl></div><button class="frac" data-a="frac" data-v="${one}"><span>رصيد الكسور</span><b>${B(bal)}</b><small>${bal ? 'من الأذونات اللي تشكّلت' : 'ما في رصيد'}</small></button>` : `<div class="fracs">${H.filter(x => x.b).map(x => `<button class="frac" data-a="frac" data-v="${x.h.id}"><span>رصيد الكسور، ${esc(x.h.n)}</span><b>${B(x.b)}</b></button>`).join('')}</div>`}</div></section>
-<div class="w"><button class="fig" data-a="find" style="margin-top:14px"><em>دوّر برقم إذن أو كود لون</em></button><div class="seg" id="dtabs" style="margin-top:10px">${Object.keys(TAB).map(k => `<button data-a="tb" data-v="${k}" aria-pressed="${ui.dt === k}">${TAB[k]} <bdi>${n(k)}</bdi></button>`).join('')}</div><div id="plist">${dyeList()}</div>${lossSum(S)}
+<div class="w"><button class="fig" data-a="find" style="margin-top:14px"><em>دوّر برقم إذن أو كود لون</em></button><div class="seg" id="dtabs" style="margin-top:10px">${Object.keys(TAB).map(k => `<button data-a="tb" data-v="${k}" aria-pressed="${ui.dt === k}">${TAB[k]}${k === 'loss' ? '' : ` <bdi>${n(k)}</bdi>`}</button>`).join('')}</div><div id="plist">${dyeList()}</div>
 <div class="cov"><h2>كيف بيتسكّر الإذن</h2><p>على مجموع الإذن كله، مو كل لون لحاله. والكسور بتصير برصيد لحالها.</p></div></div>`;
 }
 
@@ -371,11 +372,16 @@ ${one ? `<div class="eq"><dl><div><dt>خام دخل المصبغة، بكسور�
 // الهالك وكل أرقامه أحمر (lx)، والزيادة وكل أرقامها أخضر (gx)
 const LC = z => z > 0 ? ' lx' : z < 0 ? ' gx' : '';
 const lossP = l => { const x = Math.abs(l.pct); return !l.z ? P(0) : x < .05 ? 'أقل من <bdi>0.1%</bdi>' : P(x); };
-// مجموع هالك المصبغة، لكل الأذونات أو لمصبغة وحدة
-function lossSum(S) {
-  const t = losses(S); if (!t.n) return '';
-  return `<div class="sec" id="loss"><h2>${ui.dh ? 'مجموع هالك ' + esc(hn(ui.dh)) : 'مجموع هالك المصابغ'}</h2><span>${perms(t.n)}</span></div><div class="wr"><div class="eq" style="margin:0"><dl><div><dt>خام وصل، ومعه جاهزه</dt><dd>${N(t.a)}</dd></div><div class="${LC(t.up).trim()}"><dt>هالك، ${perms(t.nu)}</dt><dd><bdi>${t.up ? '−' : ''}${num(t.up)}</bdi></dd></div><div class="${LC(-t.dn).trim()}"><dt>زيادة، ${perms(t.nd)}</dt><dd>${SG(t.dn)}</dd></div>
-<div class="tot${LC(t.z)}"><dt>${t.z < 0 ? 'صافي الزيادة' : 'صافي الهالك'}<small style="display:block;font-weight:400">${KG(Math.abs(t.z))}</small></dt><dd>${lossP(t)}</dd></div></dl><p class="sub">الصافي هو الهالك ناقص الزيادة، والنسبة من الخام اللي وصل.${t.miss ? ` في ${perms(t.miss)} ${t.miss === 1 ? 'فيه' : 'فيهن'} لون فرقه كبير وما انحسب، ومكتوب جوّا الإذن.` : ''} هالك الخيط بالمصانع غير هاد، وبيبيّن بالترصيد.</p></div></div>`;
+// هالك المصبغة، لكل الأذونات أو لمصبغة وحدة: المجموع، وبعده كل صنف خيط بكرت، وبكبسة بيفتح أذوناته، الأعلى هالك أول
+const lossQ = l => `<span class="kq${LC(l.z)}"><strong>${N(Math.abs(l.z))}</strong><small>${l.z ? (l.z < 0 ? 'زيادة ' : 'هالك ') + lossP(l) : 'بلا هالك'}</small></span>`;
+function lossList(S) {
+  const t = losses(S), K = new Map(); if (!t.n) return '<p class="empty">أول ما يوصل خام مع جاهزه، بيبيّن هون هالكه.</p>';
+  for (const p of S) { const l = loss(p); if (l.pct === null) continue; const k = p.m.t || p.m.parts?.[0]?.t || 0; K.has(k) || K.set(k, []); K.get(k).push({ p, l }); }
+  const G = [...K].map(([k, l]) => ({ t: db.T.find(x => x.id === k), k, l: l.sort((a, b) => b.l.z - a.l.z), s: losses(l.map(x => x.p)) })).sort((a, b) => b.s.z - a.s.z);
+  return `<div class="lt" id="loss"><span><b>${t.z < 0 ? 'صافي الزيادة' : 'صافي الهالك'}${ui.dh ? ' عند ' + esc(hn(ui.dh)) : ''}</b><small>${perms(t.n)}، خام ${N(t.a)}</small></span>${lossQ(t)}</div>
+${t.nu && t.nd ? `<p class="sub lts"><span class="lx">هالك ${N(t.up)}</span> من ${perms(t.nu)}، ناقص <span class="gx">زيادة ${N(t.dn)}</span> من ${perms(t.nd)}.</p>` : ''}
+${G.map(g => { const on = ui.lk === g.k; return `<div class="kc"><button class="kh" data-a="lk" data-v="${g.k}" aria-expanded="${on}"><span class="kt">${side(46, 58, cone(23, 54, 40, col(g.k)))}<span class="kn"><b>${g.t ? esc(g.t.n) : 'بلا نوع خيط'}</b><small>${perms(g.s.n)}</small></span>${lossQ(g.s)}</span><span class="k2"><span>خام وصل<b>${N(g.s.a)}</b></span><span>جاهز<b>${N(r2(g.s.a - g.s.z))}</b></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>${on ? `<div class="kr">${g.l.map(({ p, l }) => `<button data-a="perm" data-id="${p.m.id}"><span><b>${dn(p)}</b><small>${esc(fn(p.m.f))} · خام ${N(l.a)} · جاهز ${N(l.k)}</small></span>${lossQ(l)}</button>`).join('')}</div>` : ''}</div>`; }).join('')}
+<p class="sub" style="margin:0 4px">النسبة من الخام اللي وصل.${t.miss ? ` في ${perms(t.miss)} ${t.miss === 1 ? 'فيه' : 'فيهن'} لون فرقه كبير وما انحسب، ومكتوب جوّا الإذن.` : ''} هالك الخيط بالمصانع غير هاد، وبيبيّن بالترصيد.</p>`;
 }
 function permit() {
   const p = PM(ui.r), m = p.m, D = dh(p), w = p.st === 'wait', yarn = (m.parts ? m.parts.map(x => x.t) : [m.t]).filter(t => !unk(t)).map(t => esc(tn(t))).join(' + ') || 'لسا بلا نوع', ds = p.c.flatMap(c => c.x.r.map(r => r.d)).filter(Boolean).sort(), ls = loss(p), onlyFix = p.fix && !p.rem, from = m.k === 'D' && db.M.find(x => x.id === m.r);
@@ -533,7 +539,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)'); let tap = null, run
 function alive(d, r) {
   const me = ++run; if (ui.view === 'yarn') return;
   const seen = q => [...v.querySelectorAll(q)].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.top < innerHeight && b.bottom > 0; });
-  const top = v.getBoundingClientRect(), cards = seen(d === 't' ? '#plist .pm' : '.pm,.list>.f,.grp,.bk,.wr,.dhs>button').slice(0, 10);
+  const top = v.getBoundingClientRect(), cards = seen(d === 't' ? '#plist :is(.pm,.kc)' : '.pm,.kc,.list>.f,.grp,.bk,.wr,.dhs>button').slice(0, 10);
   const nums = d === 't' ? [] : seen('.big>bdi,.ch strong>bdi,.dhs strong>bdi,.pm .kg>bdi,.list>.f .kg>bdi').slice(0, 14).map(e => ({ e, t: e.textContent })).filter(x => /^[\d,]+(\.\d+)?$/.test(x.t)).map(x => ({ ...x, n: +x.t.replace(/,/g, ''), f: { minimumFractionDigits: (x.t.split('.')[1] || '').length, maximumFractionDigits: (x.t.split('.')[1] || '').length } })).filter(x => x.n >= 10);
   if (r) { v.style.setProperty('--t', Math.max(0, r.top - top.top) + 'px'); v.style.setProperty('--b', Math.max(0, top.bottom - r.bottom) + 'px'); }
   cards.forEach((e, i) => { e.style.setProperty('--i', i); e.classList.add('up'); });
@@ -807,6 +813,7 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   fig: b => openPad(b.dataset.k, +b.dataset.code || 0), key: b => key(b.dataset.v), next, padx: () => closeTo(1), save,
   del: () => { const old = snap(), id = form.id, kd = form.kind; if (kd === 'kclose') delete db.K.find(k => k.id === id).close; else if (kd === 'book') db.K = db.K.filter(k => k.id !== id); else if (kd === 'shape') db.Y = db.Y.filter(y => y.id !== id); else if (kd === 'rename') return act.nask({ dataset: { v: form.t, k: 't' } }); else kill(id); link(db); closeThen(() => { if (ui.view === 'p' && !db.M.some(m => m.id === ui.r && isPermit(m))) swap('dye'); else draw(); }); say(kd === 'shape' ? 'انحذف التشكيل، والإذن صار ناطر' : kd === 'kclose' ? 'رجع التثبيت مفتوح' : kd === 'book' ? 'انحذف التثبيت، والوصولات ضلّت' : 'انحذفت', old); },
   pickt: b => openSheet({ kind: 'pickt', id: +b.dataset.id, t: (m => unkPart(db, m) === null ? m.g : 0)(db.M.find(m => m.id === +b.dataset.id)), every: 0 }), every: b => { form.every = +b.dataset.v; sheet(); }, raw: () => { const f = ui.f; go('raw'); ($('g' + f) || $('q' + f))?.scrollIntoView(); },
+  lk: b => { const k = +b.dataset.v; ui.lk = ui.lk === k ? -1 : k; draw(); const e = v.querySelector(`[data-a=lk][data-v="${k}"]`); e?.focus({ preventScroll: true }); if (ui.lk === k) e?.nextElementSibling?.classList.add('new'); },
   sr: b => go('s', +b.dataset.p), pt: b => { ui.pt = +b.dataset.t; draw(); }, kb: b => { ui.kb = ui.kb === +b.dataset.id ? 0 : +b.dataset.id; draw(); },
   book: () => openSheet({ kind: 'book', p: ui.view === 's' ? ui.p : byName('p', mem.p || CFG.src), t: (ui.view === 's' && ui.pt) || byName('t', mem.t) || 1, kg: '', d: ago(0), note: '' }),
   kedit: b => { const k = db.K.find(k => k.id === +b.dataset.id); openSheet({ kind: 'book', id: k.id, p: k.p, t: k.t, kg: String(k.kg), d: k.d, note: k.note }); },

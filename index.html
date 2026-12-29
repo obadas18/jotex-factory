@@ -132,9 +132,14 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .ro :is([data-a=new],[data-a=settle],[data-a=book],[data-a=kedit],[data-a=kclose],[data-a=rename],[data-a=shape],[data-a=medit],[data-a=unz],[data-a=team],[data-a=names],[data-a=rare],[data-a=fixb],.ask,nav .add){display:none!important}.ro :is([data-a=edit],[data-a=pickt]){cursor:default;pointer-events:none}.ro nav .w{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pm .r+.ft{margin-top:5px}
 /* الكروت: كل إذن وكل مجموعة لحالها. مو بصفحة المصانع */
-.k :is(.pm,.list>.f,.grp,.bk,.wr){--card:var(--kd);background:var(--kd);border:0;border-radius:22px;box-shadow:0 0 1px var(--s0),0 2px 4px var(--s1),0 12px 26px -8px var(--s2)}
+.k :is(.kc,.pm,.list>.f,.grp,.bk,.wr){--card:var(--kd);background:var(--kd);border:0;border-radius:22px;box-shadow:0 0 1px var(--s0),0 2px 4px var(--s1),0 12px 26px -8px var(--s2)}
 .k .list{border:0;gap:18px}.k .pm,.k .list>.f{padding:15px 16px 14px;transition:transform .16s var(--ez)}.k .pm:active,.k .list>.f:active{opacity:1;transform:scale(.975)}
-.k .grp,.k .wr,.k .bk{padding:3px 16px}.k .grp>.mv:first-child{border-top:0}.k .grp.mv{padding:12px 16px}.k .grp .mv:active{opacity:.6}.k .bk+.bk{margin-top:18px}.k #plist{margin-top:16px}.k .row1+.wr{margin-top:14px}
+.k .grp,.k .wr,.k .bk{padding:3px 16px}.k .grp>.mv:first-child{border-top:0}.k .grp.mv{padding:12px 16px}.k .grp .mv:active{opacity:.6}.k .bk+.bk{margin-top:18px}.k #plist{margin-top:16px}#dtabs{justify-content:space-between;gap:4px 8px;max-width:640px}#dtabs button{font-size:clamp(13px,3.9vw,16px)}
+.lt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}.lt b{font-size:17px;font-weight:700;display:block}.lts{margin:4px 4px 0}.lt+.kc,.lts+.kc{margin-top:14px}
+.kc{margin-bottom:18px;max-width:640px;padding:14px 16px}.kh{display:block;width:100%;text-align:start}.kt{display:flex;align-items:center;gap:12px}.kt>svg{width:40px;height:50px;flex:none}.kn{flex:1}.kn b{font-size:19px;font-weight:700;display:block;line-height:1.4}:is(.lt,.kn,.kr,.kq) small{font-size:13.5px;color:var(--mut);display:block;line-height:1.5}
+.kq{text-align:end;white-space:nowrap;flex:none}.kq strong{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.25;display:block}.kq small{font-weight:600}
+.k2{display:grid;grid-template-columns:1fr 1fr auto;font-size:13px;color:var(--mut);margin-top:10px;align-items:center}.k2 b{display:block;font-size:17px;color:var(--ink);font-weight:700}.k2>svg{color:var(--ac);transition:transform .2s var(--ez)}[aria-expanded=true]>.k2>svg{transform:rotate(180deg)}
+.kr{margin:12px 0 -8px}.kr>button{display:flex;width:100%;text-align:start;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0;min-height:44px}.kr>button:active{opacity:.6}.kr b{font-size:16px;font-weight:700}.kr .kq strong{font-size:19px}.kr small{font-size:13px}.kr.new{animation:kr .28s var(--ez)}@keyframes kr{from{opacity:0;clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}.k .row1+.wr{margin-top:14px}
 .k .pm .nm{font-size:18px}.k .sb+.cols2{border:0;margin:0;padding:8px 0 6px}.k .pm:has(.sb) .nm{font-size:21px}.k .pm:has(.sb) .kg{font-size:26px}.sb{display:block;font-size:14px;color:var(--mut);line-height:1.5}
 .k .cols2>span{border:0;gap:0 5px;font-size:14.5px}.k .cols2 .sw{width:20px;height:20px;border-radius:50%}.k .cs{font-size:13px}.k .cs b{font-size:14.5px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--k);box-shadow:inset 0 0 0 1px var(--edge);margin-inline-end:8px;vertical-align:-1px;flex:none}
@@ -253,7 +258,7 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js?v8"></script>
-<script src="gate.js?v8"></script>
+<script src="logic.js?v9"></script>
+<script src="gate.js?v9"></script>
 </body>
 </html>
