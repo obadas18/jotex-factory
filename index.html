@@ -236,6 +236,11 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 #lock .big1{width:min(300px,100%);margin-top:26px;min-height:56px;border:0;border-radius:28px;background:var(--ac);color:var(--acx);font:inherit;font-size:18px;font-weight:700}
 #lock .lk{margin-top:10px;min-height:48px;padding:0 16px;border:0;background:none;color:var(--ac);font:inherit;font-size:16px;font-weight:600}
 #lock :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+#lkf{width:min(340px,100%);margin-top:18px;text-align:start}#lkf label{display:block;margin:14px 2px 6px;font-size:15px;font-weight:600}#lkf input{width:100%;min-height:52px;padding:0 14px;border:0;border-radius:14px;background:var(--soft);font-size:16px}#lkf .big1,#lkf .lk{width:100%}
+#lock .qt{color:var(--mut);font-size:15px;font-weight:500}#lock .msg{max-width:340px}#lock .msg.q{color:var(--ink2)}
+/* وين وصلت كل تسجيلة */
+.xs{display:block;font-size:13px;color:var(--mut)}.mv small.xs.b,.xs.b{color:var(--bad);font-weight:600}.xs.w{color:var(--warn);font-weight:600}.hero .xs{font-size:14px;margin-top:4px}
+.k .grp.mv.lkb{margin-top:14px}.pn{display:block;font-size:17px;font-weight:700}.fd .xs+.chips{margin-top:8px}.fd .ask .chips{margin-top:10px}
 </style>
 </head>
 <body class="locked">
@@ -243,7 +248,9 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <img src="logo.png" alt=""><h1 id="lkt">التصنيع والتصبيغ</h1><p id="lks">اكتب كلمة المرور</p>
 <div id="lkpin"><div class="dots" id="lkd" role="img" aria-label=""></div><div class="kp" id="lkp"></div></div>
 <button class="big1" id="lkb" hidden></button><button class="lk" id="lkx" hidden></button>
+<form id="lkf" hidden><label for="lku">رابط الممر</label><input id="lku" type="url" inputmode="url" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/..." required><label for="lkw">اسم صاحب الموبايل</label><input id="lkw" maxlength="30" autocomplete="off" required><button class="big1">اربط</button><button type="button" class="lk" id="lkno">رجوع</button></form>
 <div class="msg" id="lkm" role="status"></div>
+<button class="lk qt" id="lkn" hidden></button>
 </div>
 <div class="top"><div class="w bar"><img src="logo.png" alt=""><b>التصنيع والتصبيغ</b><button id="cfg" data-a="cfg" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-2.800 1.170V21a2 2 0 1 1-4 0v-.090a1.650 1.650 0 0 0-2.880-1.080l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0-1.170-2.800H3a2 2 0 1 1 0-4h.090a1.650 1.650 0 0 0 1.080-2.880l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 2.800-1.170V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 2.880 1.080l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0 1.170 2.800H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/></svg></button></div></div>
 <main id="v"></main>
@@ -258,7 +265,10 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js?v11"></script>
-<script src="gate.js?v11"></script>
+<script src="logic.js?v12"></script>
+<script src="figures.js?v12"></script>
+<script src="outbox.js?v12"></script>
+<script src="link.js?v12"></script>
+<script src="gate.js?v12"></script>
 </body>
 </html>
