@@ -22,7 +22,7 @@ try { const l = localStorage.getItem('fy-look'); if (l === 'dark' || l === 'ligh
 --bad:light-dark(#b3352c,#f58c84);--warn:light-dark(#8a5a00,#e8c06a);--ok:light-dark(#12803f,#54d18a);
 --c1:light-dark(#b3476f,#d0587f);--c2:light-dark(#3b6fb5,#5b8fd6);--c3:light-dark(#b58a2e,#b98d34);--c4:light-dark(#2b8a86,#3fa7a2);--c5:light-dark(#7a5bb0,#9a7dd0);--c6:light-dark(#c0632f,#cf7a45);--c7:light-dark(#6d7d2c,#8b9b42);--c0:light-dark(#8a92a0,#8b97aa);
 --kd:light-dark(#fff,#162136);--s0:light-dark(rgba(16,24,40,.22),rgba(255,255,255,.07));--s1:light-dark(rgba(16,24,40,.05),rgba(0,0,0,.25));--s2:light-dark(rgba(16,24,40,.17),rgba(0,0,0,.5));
---edge:light-dark(rgba(20,22,26,.16),rgba(255,255,255,.2)); --ez:cubic-bezier(.2,.8,.2,1);
+--gd:light-dark(rgb(154,114,0),#e8cf7a);--edge:light-dark(rgba(20,22,26,.16),rgba(255,255,255,.2)); --ez:cubic-bezier(.2,.8,.2,1);
 }
 :root[data-theme=light],:root[data-look=light]{color-scheme:light}:root[data-theme=dark]:not([data-look=light]),:root[data-look=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -40,7 +40,7 @@ h1,h2,h3,p{margin:0}
 .bar img{width:38px;height:38px;object-fit:contain;flex:none;background:#fff;border-radius:11px}
 .bar b{font-size:16px;font-weight:700;line-height:1.25;display:block}
 .tag{margin-inline-start:auto;font-size:13px;font-weight:600;color:var(--mut);flex:none}
-.neg{color:var(--bad)}.pos{color:var(--ok)}.lx,.lx *{color:var(--bad)!important}.gx,.gx *{color:var(--ok)!important}
+.gd,.gd bdi{color:var(--gd)!important}span.gd{font-weight:700}.neg{color:var(--bad)}.pos{color:var(--ok)}.lx,.lx *{color:var(--bad)!important}.gx,.gx *{color:var(--ok)!important}
 main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .hero{padding-block:10px 14px}
 .big{font-size:50px;font-weight:700;line-height:1.14;letter-spacing:-.04em;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;container-type:inline-size}.big>bdi{font-size:min(1em,100cqi/(var(--n,8)*.56))}
@@ -90,7 +90,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .fh{display:flex;align-items:center;gap:4px;min-height:52px;padding-block:4px}.fh h1{font-size:22px;font-weight:700;line-height:1.35;text-wrap:balance}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 16px;border-radius:24px;background:var(--soft);font-size:15px;font-weight:500;transition:transform .14s var(--ez);color:var(--ink2);display:inline-flex;align-items:center}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card)}.gdc{color:var(--gd);font-weight:700}.gdc[aria-pressed=true]{background:var(--gd)}
 .eq{margin-top:18px;max-width:640px}
 .eq .track{height:18px;margin:0 0 12px}.eq .track i{border-radius:4px}
 .eq dl{margin:0;display:grid;gap:1px}
@@ -258,7 +258,7 @@ input[type=date].tx{min-height:44px;width:auto;border-radius:14px;padding:0 12px
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js?v10"></script>
-<script src="gate.js?v10"></script>
+<script src="logic.js?v11"></script>
+<script src="gate.js?v11"></script>
 </body>
 </html>
