@@ -76,12 +76,12 @@ window.LINK = (() => {
   // أرقام التسجيل لازم تضل من مليون هالموبايل، والتثبيت اللي بيحطه التطبيق لحاله على وصل من الإكسل مو تعديل منه
   function prep(db, src, next) {
     const m0 = new Map(src.M.map(m => [m.id, m])); auto = new Map(); for (const m of db.M) { const o = m0.get(m.id); if (o && o.b !== m.b) auto.set(m.id, o); }
-    miss = ['CX', 'U'].filter(k => !(k in src)); show(db, src);
-    const l = ['M', 'Y', 'K', 'Z', 'F', 'T', 'P', 'H'].flatMap(k => (db[k] || []).map(x => x.id)).concat(db.Y.flatMap(y => y.c.map(x => x.id))).filter(mine);
+    miss = ['CX', 'U', 'W'].filter(k => !(k in src)); show(db, src);
+    const l = ['M', 'Y', 'K', 'Z', 'W', 'F', 'T', 'P', 'H'].flatMap(k => (db[k] || []).map(x => x.id)).concat(db.Y.flatMap(y => y.c.map(x => x.id))).filter(mine);
     db.next = Math.max(me().base, ...l.map(x => x + 1), mine(next) ? next : 0, mine(c.nx) ? c.nx : 0);
   }
   const bare = ({ b, ...m }) => JSON.stringify(m);
-  const clean = db => { const o = { ...db, M: db.M.map(m => { const s = auto.get(m.id); return s && bare(s) === bare(m) ? s : m; }) }; if (miss.includes('CX') && !o.CX?.length) delete o.CX; if (miss.includes('U')) delete o.U; return hide(o); };
+  const clean = db => { const o = { ...db, M: db.M.map(m => { const s = auto.get(m.id); return s && bare(s) === bare(m) ? s : m; }) }; if (miss.includes('CX') && !o.CX?.length) delete o.CX; if (miss.includes('W') && !o.W?.length) delete o.W; if (miss.includes('U')) delete o.U; return hide(o); };
   function rec(db) {
     if (!box || !me().rec) return; if (db.next !== c.nx && mine(db.next)) { c.nx = db.next; put(c); }
     if (box.record(clean(db))) { clearTimeout(dirty); dirty = setTimeout(sync, 400); }
