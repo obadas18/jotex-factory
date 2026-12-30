@@ -741,7 +741,7 @@ function zeroAt(D) { const kg = carry(db, D, form.kind === 'shape' ? form.r : 0)
 // الإعدادات (الترس): الشغلات اللي ما بتنلمس كل يوم. إخواته بيشوفوا منها ليلي ونهاري بس
 function cfgForm() {
   const F = form, z = F.zs || {}, H = db.H.map(h => ({ h, b: carry(db, h.id) })).filter(x => !x.h.del || x.b || z[x.h.id]), lk = dark() ? 'dark' : 'light';
-  return { title: 'الإعدادات', nofoot: 1, body: `<div class="fd" style="margin-top:6px"><span class="lb">شكل الصفحة، على هالموبايل</span><div class="two">${[['light', 'نهاري'], ['dark', 'ليلي']].map(([k, t]) => `<button class="chip" data-a="look" data-v="${k}" aria-pressed="${lk === k}">${t}</button>`).join('')}</div></div>${window.LINK?.row() || ''}${ui.me ? '' : `
+  return { title: 'الإعدادات', nofoot: 1, body: `<div class="fd" style="margin-top:6px"><span class="lb">شكل الصفحة، على هالموبايل</span><div class="two">${[['light', 'نهاري'], ['dark', 'ليلي']].map(([k, t]) => `<button class="chip" data-a="look" data-v="${k}" aria-pressed="${lk === k}">${t}</button>`).join('')}</div></div>${window.LINK?.row() || ''}${window.SLIP?.rows() || ''}${ui.me ? '' : `
 ${fig('lim', 'من كم كيلو بسألك عن الفرق بالتشكيل؟', 'كيلو', 0, 2)}<p class="sub" style="margin-top:8px">الأقل منه بينحسب فرق وزن لحاله. والكسر تحت الكيلو بيضل برصيد الكسور.</p>
 <div class="fd"><span class="lb">رصيد الكسور</span><div class="grp">${H.map(({ h, b }) => `<div class="mv"><span><b>${esc(h.n)}</b><small>${B(b)} كيلو${z[h.id] ? '، تصفّر هلق' : ''}</small></span>${z[h.id] ? `<button class="lnk" style="margin:0" data-a="cz" data-v="${h.id}">رجّع الرصيد</button>` : b > 0 ? `<button class="lnk" style="margin:0" data-a="cz" data-v="${h.id}">تصفير</button>` : ''}</div>`).join('')}</div></div>`}` };
 }
@@ -837,12 +837,12 @@ const NEW = { dh: 'اسم المصبغة', c: 'اسم اللون', f: 'اسم ا
 const wChipsR = ok => db.W.filter(w => !w.d && ok(w) && (!w.del || form.w === w.id)).map(w => `<button class="chip" data-a="wk" data-v="${w.id}" aria-pressed="${form.w === w.id}">${w.t ? `<i class="dot" style="--c:${col(w.t)}"></i>` : ''}${esc(w.n)}</button>`).join('');
 const chips = (key, list, add) => `<div class="chips">${list.filter(x => !x.del || form[key] === x.id || (key === 't' && form.multi && form.ts.includes(x.id))).map(x => `<button class="chip" data-a="pick" data-k="${key}" data-v="${x.id}" aria-pressed="${key === 't' && form.multi ? form.ts.includes(x.id) : form[key] === x.id && !(key === 't' && form.w)}">${key === 't' ? `<i class="dot" style="--c:${col(x.id)}"></i>` : ''}${esc(key === 't' && form.k === 'R' ? rn(x.id) : x.n)}</button>`).join('')}${key === 't' && form.k === 'R' && !form.multi ? wChipsR(w => w.t > 0) : ''}<button class="chip" data-a="addnew" data-k="${key}" style="color:var(--ac)">${add}</button></div>${form.add === key ? `<div class="newrow"><input class="tx" id="newname" placeholder="${NEW[key]}" aria-label="${NEW[key]}" maxlength="40" autocomplete="off" value="${esc(form.nn || '')}">${key === 't' ? '' : '<button class="btn p" data-a="savenew">ضيف</button>'}</div>${key === 't' ? `<div class="newrow">${fig('nc', 'النمرة', 'النمرة', 0, 5, 0, 1)}<button class="btn p" data-a="savenew">ضيف</button></div>` : ''}<div id="found">${found()}</div>${form.nh ? `<p class="hint">${form.nh}</p>` : ''}` : ''}`;
 
-const formOf = () => ({ settle: settleForm, move: moveForm, book: bookForm, kclose: closeForm, arr: arrForm, frc: frcForm, name: nameForm, xy: yForm, dy: dForm, rare: rareForm, names: namesForm, pickt: picktForm, open: openForm, shape: shapeForm, frac: fracForm, find: findForm, jn: jnForm, jv: jvForm, team: teamForm, cfg: cfgForm, phones: () => LN.phonesForm(form), xl: () => LN.xlForm(db) })[form.kind]();
+const formOf = () => ({ settle: settleForm, move: moveForm, book: bookForm, kclose: closeForm, arr: arrForm, frc: frcForm, name: nameForm, xy: yForm, dy: dForm, rare: rareForm, names: namesForm, pickt: picktForm, open: openForm, shape: shapeForm, frac: fracForm, find: findForm, jn: jnForm, jv: jvForm, team: teamForm, cfg: cfgForm, phones: () => LN.phonesForm(form), xl: () => LN.xlForm(db), ph: () => SLIP.form(form) })[form.kind]();
 function sheet() {
   if (!form) return;
   const y = sh.querySelector('.shb')?.scrollTop || 0, S = formOf();
   sh.innerHTML = `<div class="sht"><h2 id="sht">${S.title}</h2><button class="x" data-a="close" aria-label="سكّر">${X}</button></div><div class="shb"${pk ? ` style="padding-bottom:${pad.offsetHeight + 10}px"` : ''}>${S.body}</div>${pk || S.nofoot ? '' : `<div class="shf">${form.id && S.del !== '' ? `<button class="btn d" data-a="del">${S.del || 'حذف'}</button>` : ''}<button class="btn p" data-a="save" ${S.ok ? '' : 'disabled'}>${S.save}</button>${S.more ? `<button class="btn" data-a="save" data-v="more" ${S.ok ? '' : 'disabled'}>${S.more}</button>` : ''}</div>`}`;
-  gate(sh); sh.querySelector('.shb').scrollTop = y;
+  gate(sh); window.SLIP?.put(); sh.querySelector('.shb').scrollTop = y;
 }
 // تعديل حركة موجودة: وزن الخيط المحسوب بيضل طالما وزن الخام ما تغيّر، و«مو محسوب» بيضل
 const keepK = (F, kg) => { const o = F.id && db.M.find(m => m.id === F.id); return o ? { ...(o.yk && o.kg === kg && !(total(F.dw) && F.uw) ? { yk: o.yk } : {}), ...(o.skip ? { skip: 1 } : {}), ...(o.sk ? { sk: 1 } : {}), ...(o.old && !F.d ? { old: 1 } : {}), ...(o.dn && o.d === F.d ? { dn: 1 } : {}), ...(o.tno && o.t === F.t ? { tno: o.tno } : {}) } : {}; };
@@ -956,21 +956,27 @@ function drawPad() {
   const s = form[pk.k] || '', c = pk.code, w = isW(c), l = figs(), at = l.findIndex(x => x.k === pk.k), last = at < 0 || at >= l.length - 1, lb = $('l_' + pk.k)?.textContent || '';
   const NM = { del: 'امسح', '+': 'زائد', '-': 'ناقص', '*': 'ضرب', '/': w ? 'تقسيم' : 'خط مايل', clr: 'امسح الكل' }, B = (x, c = '', t = x) => `<button class="${c}" data-a="key" data-v="${x}" aria-label="${NM[x] || t}">${t}</button>`, no = '<span></span>';
   const del = B('del', 'o', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>'), go = `<button class="go" data-a="next">${last ? 'تم' : 'التالي'}</button>`, d = a => a.map(x => B(x)).join('');
-  const head = `<div class="ph"><b>${lb}</b><button class="x" data-a="padx" aria-label="سكّر لوحة الأرقام">${X}</button></div>`;
+  const head = `<div class="ph"><b>${lb}</b>${!pk.abc && window.SLIP?.pasteOn() ? '<button class="pst" data-a="paste">لصق</button>' : ''}<button class="x" data-a="padx" aria-label="سكّر لوحة الأرقام">${X}</button></div>`;
   if (pk.abc) { pad.innerHTML = head + `<div class="newrow" style="margin:4px 4px 8px"><input class="tx" id="abc" maxlength="20" autocomplete="off" aria-label="${lb}" value="${esc(s)}"><button class="btn p" data-a="next">تم</button></div><button class="lnk" style="margin:0 8px" data-a="abc">رجوع للأرقام</button>`; return; }
   const hit = pk.k === 'nc' ? colFound(1) : '';
-  pad.innerHTML = head + `${hit ? `<div class="chips ph2">${hit}</div>` : ''}<div class="pv"><div>${w && /[+\-*/]/.test(s) ? s.split(/([+\-*/])/).map(x => OPS[x] || (x && num(+x))).join(' ') : ''}</div><strong>${w ? num(val(pk.k, c)) : esc(s) || '&nbsp;'}</strong></div>
+  pad.innerHTML = head + `${hit ? `<div class="chips ph2">${hit}</div>` : ''}<div class="pv">${pk.nt ? `<div class="pnt" role="status">${pk.nt}</div>` : ''}<div${pk.nt ? ' hidden' : ''}>${w && /[+\-*/]/.test(s) ? s.split(/([+\-*/])/).map(x => OPS[x] || (x && num(+x))).join(' ') : ''}</div><strong>${w ? num(val(pk.k, c)) : esc(s) || '&nbsp;'}</strong></div>
 <div class="pk">${w ? `${B('/', 'o s', '÷')}${B('*', 'o s', '×')}${B('-', 'o s', '−')}${del}${d([7, 8, 9])}${B('+', 'o t')}${d([4, 5, 6])}${d([1, 2, 3])}${go}${B('clr', '', 'C')}${B(0)}${c === 2 ? no : B('.')}`
     : `${d([7, 8, 9])}${del}${d([4, 5, 6])}${B('clr', 'o', 'C')}${d([1, 2, 3])}${go}${c === 1 ? '<button class="ab" data-a="abc">أ ب ت</button>' : no}${B(0)}${c === 5 ? B('/') : no}`}</div>`;
 }
 function key(x) {
-  let s = form[pk.k] || ''; const w = isW(pk.code), c = s.split(/[+\-*/]/).pop(), op = /[+\-*/]$/;
+  pk.nt = ''; let s = form[pk.k] || ''; const w = isW(pk.code), c = s.split(/[+\-*/]/).pop(), op = /[+\-*/]$/;
   if (x === 'del') s = s.slice(0, -1); else if (x === 'clr') s = '';
   else if ('+-*/'.includes(x)) { if (!w) { if (pk.code === 5 && x === '/' && s && !s.includes('/')) s += '/'; } else if (op.test(s)) s = s.slice(0, -1) + x; else if (c && +c && s.length < 160) s += x; }
   else if (x === '.') { if (pk.code === 0 && !c.includes('.')) s += c ? '.' : '0.'; }
   else if (w ? c.replace('.', '').length < 7 && !/\.\d\d$/.test(c) : s.length < 10) s = w && c === '0' ? s.slice(0, -1) + x : s + x;
   form[pk.k] = s; drawPad(); sheet();
 }
+// رقم منسوخ: اللي مو رقم بيتقال عنه، وما بيغيّر شي. بعد + بينضاف
+function paste(t) {
+  if (!pk || pk.abc) return; const x = SLIP.clean(t, pk.code), s = form[pk.k] || ''; if (x === null) pk.nt = String(t).trim() ? 'المنسوخ مو رقم واحد، وما تغيّر شي' : 'ما في شي منسوخ'; else { pk.nt = ''; form[pk.k] = isW(pk.code) && /[+\-*/]$/.test(s) ? s + x : x; }
+  drawPad(); sheet();
+}
+const clip = () => { const p = pk; navigator.clipboard.readText().then(t => { if (pk === p) paste(t); }, () => { if (pk !== p) return; pk.nt = 'المتصفح مانع اللصق. اسمحله من إعدادات الصفحة'; drawPad(); }); };
 function next() { const l = figs(), n = l[l.findIndex(x => x.k === pk.k) + 1]; if (n) openPad(n.k, n.code); else closeTo(1); }
 
 const oldX = F => { const o = F.id && F.k === 'S' && db.M.find(m => m.id === F.id); return !!(o && o.x && o.p === F.p && o.t === F.t); };
@@ -1004,6 +1010,7 @@ function save(b) {
   const prv = F.id && db.M.find(x => x.id === id); if (F.kind !== 'settle') Object.assign(m, m.k === 'S' ? setNo(F, prv) : {}, asSum('kx', F.kg, m.kg, prv?.kx, prv?.kg), m.dw ? asSum('dx', F.dw, m.dw, prv?.dx, prv?.dw) : {}); if (m.tno === undefined) delete m.tno; if (m.k === 'R' && !m.buy && F.fd) m.fd = F.fd; if (m.k === 'R' && F.w && !m.parts && db.W.some(w => w.id === F.w)) m.w = F.w; sign(m, prv);
   db.M = db.M.filter(x => x.id !== id).concat(m); if (F.k !== 'S' && F.kind !== 'settle') { m.n = 0; }
   link(db); if (m.k === 'R') { const y = db.Y.find(y => y.r === m.id); if (y && prv?.doc && prv.doc !== m.doc) for (const c of y.c) if (c.m === prv.doc) c.m = m.doc; if (y && m.dh) y.dh = m.dh; if (['diff', 'auto'].includes(y?.rest) && prv && dyeKg(prv) !== dyeKg(m)) { delete y.rest; const G = joint(db, m.id); if (G?.j.s) delete G.j.rest; } } // الوزن تغيّر: منرجع نسأل عن الفرق
+  if (F.ph) window.SLIP?.drop();
   if (more) { form = shapeOf(m.id); sheet(); draw(); return say(t, old); }
   closeTo(0); draw(); say(t, old);
 }
@@ -1065,7 +1072,7 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   pick: b => { const k = b.dataset.k; if (k === 't' && form.multi) { const t = +b.dataset.v; form.ts = form.ts.includes(t) ? form.ts.filter(x => x !== t) : form.ts.concat(t); delete form['p' + t]; form.add = ''; return sheet(); } form[k] = k === 'p' && form.p === +b.dataset.v ? 0 : +b.dataset.v; form.add = ''; (form.h ||= {})[k] = 1; if (k === 't') { delete form.tno; delete form.w; } remember(k, form[k]); sheet(); }, wk: b => { const w = db.W.find(w => w.id === +b.dataset.v); form.w = form.w === w.id && !w.t ? 0 : w.id; if (w.t) form.t = w.t; (form.h ||= {}).t = 1; sheet(); }, tno: b => { form.tno = b.dataset.v; sheet(); },
   addnew: b => { form.add = form.add === b.dataset.k ? '' : b.dataset.k; form.nn = ''; form.nc = ''; sheet(); if (!['c', 't'].includes(form.add)) $('newname')?.focus(); }, savenew: saveNew,
   dt: b => { form.d = b.dataset.v; sheet(); }, mode: b => { form.mode = b.dataset.v; sheet(); }, waste: b => { form.waste = +b.dataset.v; sheet(); }, st: b => { form.t = +b.dataset.v; sheet(); },
-  fig: b => openPad(b.dataset.k, +b.dataset.code || 0), key: b => key(b.dataset.v), next, padx: () => closeTo(1), save,
+  fig: b => openPad(b.dataset.k, +b.dataset.code || 0), key: b => key(b.dataset.v), paste: clip, ph: b => SLIP.act(b.dataset.v), phsw: b => { SLIP.flip(b.dataset.v); sheet(); }, next, padx: () => closeTo(1), save,
   del: () => { if (form.kind === 'arr') return saveArr(1); const old = snap(), id = form.id, kd = form.kind; if (kd === 'kclose') delete db.K.find(k => k.id === id).close; else if (kd === 'book') db.K = db.K.filter(k => k.id !== id); else if (kd === 'shape') { const G = joint(db, form.r), l = G ? G.l.map(m => m.id) : [form.r]; db.Y = db.Y.filter(y => !l.includes(y.r)); if (G) { delete G.j.s; delete G.j.rest; } } else if (kd === 'name') return act.nask({ dataset: { v: form.id, k: form.k } }); else kill(id); link(db); closeThen(() => { if (ui.view === 'p' && !db.M.some(m => m.id === ui.r && isPermit(m))) swap('dye'); else draw(); }); say(kd === 'shape' ? 'انحذف التشكيل، والإذن صار ناطر' : kd === 'kclose' ? 'رجع التثبيت مفتوح' : kd === 'book' ? 'انحذف التثبيت، والوصولات ضلّت' : 'انحذفت', old); },
   pickt: b => openSheet({ kind: 'pickt', id: +b.dataset.id, t: (m => unkPart(db, m) === null ? m.g : 0)(db.M.find(m => m.id === +b.dataset.id)), every: 0 }), every: b => { form.every = +b.dataset.v; sheet(); }, raw: () => { const f = ui.f; go('raw'); ($('g' + f) || $('q' + f))?.scrollIntoView(); },
   lk: b => { const k = +b.dataset.v; ui.lk = ui.lk === k ? -1 : k; draw(); const e = v.querySelector(`[data-a=lk][data-v="${k}"]`); e?.focus({ preventScroll: true }); if (ui.lk === k) e?.nextElementSibling?.classList.add('new'); },
@@ -1081,11 +1088,12 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
-  if (pk && !pad.contains(e.target) && !(b && (b.dataset.a === 'fig' || (form?.kind === 'shape' && ['pickc', 'savenew'].includes(b.dataset.a))))) { closeTo(1); if (!b || b.dataset.a === 'close') return; }
+  if (pk && !pad.contains(e.target) && !e.target.closest('.php') && !(b && (b.dataset.a === 'fig' || (form?.kind === 'shape' && ['pickc', 'savenew'].includes(b.dataset.a))))) { closeTo(1); if (!b || b.dataset.a === 'close') return; }
   if (b && !b.disabled && !deny(b)) act[b.dataset.a](b);
 });
 document.addEventListener('input', e => { if (!form) return; if (e.target.id === 'abc') { form[pk.k] = e.target.value.trim(); sheet(); return; } if (e.target.dataset.x) { form[e.target.dataset.x] = e.target.value; for (const b of sh.querySelectorAll('[data-a=save]')) b.disabled = !formOf().ok; } if (e.target.dataset.u) form.u[+e.target.dataset.u].n = e.target.value; if (e.target.id === 'fnote') form.note = e.target.value; if (e.target.id === 'fname') form.nm = e.target.value; if (e.target.id === 'newname') { form.nn = e.target.value; $('found').innerHTML = found(); } });
 document.addEventListener('change', e => { if (/^[shl][12]$/.test(e.target.id)) { const d = e.target.id[0]; ui[e.target.id] = e.target.value; if (ui[d + 1] && ui[d + 2] && ui[d + 1] > ui[d + 2]) [ui[d + 1], ui[d + 2]] = [ui[d + 2], ui[d + 1]]; ui.sa = false; return draw(); } if (['d1', 'd2'].includes(e.target.id)) { ui[e.target.id] = e.target.value; if (ui.d1 && ui.d2 && ui.d1 > ui.d2) [ui.d1, ui.d2] = [ui.d2, ui.d1]; ui.all = false; return draw(); } if (form && e.target.id === 'fdate' && e.target.value) { form.d = e.target.value > ago(0) ? ago(0) : e.target.value; sheet(); } });
+document.addEventListener('paste', e => { if (!pk || pk.abc || !window.SLIP?.pasteOn() || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; e.preventDefault(); paste(e.clipboardData?.getData('text') || ''); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && layers.length) return closeTo(layers.length - 1);
   if (e.target.id === 'newname' && e.key === 'Enter') return saveNew();
@@ -1109,4 +1117,6 @@ LN?.run({ busy: () => !!form, draw: () => form ? form.kind === 'xl' && sheet() :
   const o = db; db = f.db; for (const k of 'FTPH') for (const x of o[k]) if (LN.mine(x.id) && !db[k].some(y => y.id === x.id)) db[k].push(x);
   db.Z ||= []; db.CX ||= []; db.W ||= []; db.J ||= []; db.U ||= o.U; LN.prep(link(db), f.src, o.next); layAll(db); ds0 = ''; if (undo) { undo = null; toast.hidden = true; } if (!form) draw();
 } });
+// صورة الوصل (photo.js): بتعبّي خانات شباك التسجيل بس، والحفظ من save() متل دايماً
+window.SLIP?.boot({ get form() { return form; }, set form(x) { form = x; }, get db() { return db; }, sh, pad: () => pk?.k, padH: () => pad.offsetHeight, openSheet, sheet, drawPad, closeTo, closeThen, newMove, ago, near, esc, fn, tn, pn, hn, rn, can: () => !deny({ dataset: { a: 'new' } }) });
 }
