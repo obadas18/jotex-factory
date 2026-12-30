@@ -654,7 +654,10 @@ function shapeOf(r) {
 }
 const curS = () => { const F = form, p = PM(F.r), m = p.m, base = p.base, w = p.w ?? whole(base); return { p, m, base, w, ...shape(base, F.cs.map(x => ({ kg: val('k' + x.u, 2), has: x.r.length > 0 })), F.use, w) }; };
 // الألوان: اللي بالإكسل وبالتطبيق، ومعهن شيت الأكواد (المصدر). نفس اللون بيضل باسمه القديم، والأذونات القديمة ما بتنلمس
-const sheetC = () => LN?.codes().l || [], allC = q => { const S = sheetC(); if (!S.length) return db.C; const h = new Map(db.C.map(n => [plain(n), n])), s = S.map(n => h.get(plain(n)) || n); return [...new Set(q ? [...s, ...db.C] : [...db.C, ...s])]; };
+const sheetC = () => LN?.codes().l || [], codeOf = n => (n.match(/(\d+)\s*$/) || [])[1];
+// الشيت هو المصدر: كود من 3 أرقام وفوق مكتوب بالقائمة باسم تاني، بيمشي على اسم الشيت إذا مو على أي إذن. المستعمل ما بينلمس
+const likeSheet = () => { for (const s of sheetC()) { const k = codeOf(s); if (!k || k.length < 3) continue; const old = n => codeOf(n) === k && plain(n) !== plain(s) && !nameUsed('c', n); if (db.C.some(old)) { const to = db.C.find(x => plain(x) === plain(s)) || s; db.CX = db.CX.filter(n => !old(n)); db.C = [...new Set(db.C.map(n => old(n) ? to : n))]; } } };
+const allC = q => { const S = sheetC(); if (!S.length) return db.C; const h = new Map(db.C.map(n => [plain(n), n])), s = S.map(n => h.get(plain(n)) || n); return [...new Set(q ? [...s, ...db.C] : [...db.C, ...s])]; };
 function colFound(inPad) {
   const q = plain(form.nn || ''), q2 = form.nc || '', fur = db.M.find(m => m.id === form.r)?.t === db.T.find(t => xno(t) === CFG.furNo)?.id, isF = n => CFG.isF ? CFG.isF(n) : !!CFG.furName && n.includes(CFG.furName), used = form.cs.map(x => plain(x.n)), at = n => { const c = n.split(/\s+/); return c.includes(q2) ? 0 : c.some(x => x.startsWith(q2)) ? 1 : 2; };
   const l = allC(q || q2).filter(n => !db.CX.includes(n) && (q || q2 ? plain(n).includes(q) && n.includes(q2) : isF(n) === fur) && !used.includes(plain(n))); if (q2) l.sort((a, b) => at(a) - at(b)); l.splice(10);
@@ -737,7 +740,7 @@ function setLim() { const n = Math.max(1, val('lim', 2)); form.lim = String(n); 
 function zero() { const o = snap(), D = form.dh, { kg } = zeroAt(D); closeTo(0); draw(); say(`تصفّر رصيد ${esc(hn(D))}، كان ${N(kg)}`, o); }
 
 let dir = 'o'; // من وين داخلة الشاشة: f قدّام، b رجوع، o بلا جهة
-function draw(top) {
+function draw(top) { likeSheet();
   if (LN) { LN.rec(db); const m = LN.me(); OWNER = !!m.own; ui.me = OWNER ? 0 : m.n || -1; } else if (!OWNER) ui.me = REAL.me?.id || -1; else if (ui.me && !team().some(u => u.id === ui.me)) ui.me = 0; ui.me ||= 0;
   ui.ro = !!ui.me && !who()?.w; for (const [c, on] of [['ro', ui.ro], ['own', !ui.me], ['asm', OWNER && !!ui.me]]) document.body.classList.toggle(c, on); $('n4').hidden = !!ui.me;
   $('as').hidden = !(OWNER && ui.me); $('as').innerHTML = OWNER && ui.me ? `<span>عم تشوف متل <b>${esc(who().n)}</b>، ${ui.ro ? 'بيشوف بس' : 'بيسجّل'}</span><button data-a="who">ارجع إلي</button>` : '';
