@@ -663,13 +663,12 @@ const curS = () => { const F = form, p = PM(F.r), m = p.m, base = p.base, w = p.
 const sheetC = () => LN?.codes().l || [], codeOf = n => (n.match(/(\d+)\s*$/) || [])[1];
 // الشيت هو المصدر: كود من 3 أرقام وفوق مكتوب بالقائمة باسم تاني، بيمشي على اسم الشيت إذا مو على أي إذن. المستعمل ما بينلمس
 const likeSheet = () => { for (const s of sheetC()) { const k = codeOf(s); if (!k || k.length < 3) continue; const old = n => codeOf(n) === k && plain(n) !== plain(s) && !nameUsed('c', n); if (db.C.some(old)) { const to = db.C.find(x => plain(x) === plain(s)) || s; db.CX = db.CX.filter(n => !old(n)); db.C = [...new Set(db.C.map(n => old(n) ? to : n))]; } } };
-/* اسم الكود للون الجديد: متل الشيت. اللي مكتوب على الأذونات بيضل باسمه.
-   مصبغة الحافظة (HF): سعر اللون بالإكسل بينلاقى باسمه (ورقة الأسعار)، فكود إله اسم قديم على أذوناتها بيضل عليه لحد ما ينضاف اسم الشيت لأسعارها */
-const asC = (n, d) => { const k = codeOf(n), s = k && k.length > 2 && sheetC().find(x => codeOf(x) === k); if (!s) return n; if (d === HF) { const at = db.Y.filter(y => y.dh === HF).flatMap(y => y.c.map(c => c.n)).filter(x => codeOf(x) === k); if (at.length && !at.some(x => plain(x) === plain(s))) return at[at.length - 1]; } return db.C.find(x => plain(x) === plain(s)) || s; };
-const allC = (q, d) => { const S = sheetC(); if (!S.length) return db.C; const h = new Map(db.C.map(n => [plain(n), n])), s = S.map(n => h.get(plain(n)) || n); return [...new Set((q ? [...s, ...db.C] : [...db.C, ...s]).map(n => asC(n, d)))]; };
+// اسم الكود للون الجديد: متل الشيت، بكل المصابغ. اللي مكتوب على الأذونات بيضل باسمه. الأقل من 3 أرقام ما بينلمس (كود واحد لكذا لون)
+const asC = n => { const k = codeOf(n), s = k && k.length > 2 && sheetC().find(x => codeOf(x) === k); return s ? db.C.find(x => plain(x) === plain(s)) || s : n; };
+const allC = q => { const S = sheetC(); if (!S.length) return db.C; const h = new Map(db.C.map(n => [plain(n), n])), s = S.map(n => h.get(plain(n)) || n); return [...new Set((q ? [...s, ...db.C] : [...db.C, ...s]).map(n => asC(n)))]; };
 function colFound(inPad) {
   const q = plain(form.nn || ''), q2 = form.nc || '', fur = db.M.find(m => m.id === form.r)?.t === db.T.find(t => xno(t) === CFG.furNo)?.id, isF = n => CFG.isF ? CFG.isF(n) : !!CFG.furName && n.includes(CFG.furName), used = form.cs.map(x => plain(x.n)), at = n => { const c = n.split(/\s+/); return c.includes(q2) ? 0 : c.some(x => x.startsWith(q2)) ? 1 : 2; };
-  const l = allC(q || q2, form.dh).filter(n => !db.CX.includes(n) && (q || q2 ? plain(n).includes(q) && n.includes(q2) : isF(n) === fur) && !used.includes(plain(n))); if (q2) l.sort((a, b) => at(a) - at(b)); l.splice(10);
+  const l = allC(q || q2).filter(n => !db.CX.includes(n) && (q || q2 ? plain(n).includes(q) && n.includes(q2) : isF(n) === fur) && !used.includes(plain(n))); if (q2) l.sort((a, b) => at(a) - at(b)); l.splice(10);
   const cs = l.map(n => `<button class="chip" data-a="pickc" data-v="${esc(n)}"><i class="sw" style="--k:${swatch(n)}"></i>${esc(n)}</button>`).join(''); if (inPad) return cs;
   if (pk?.k === 'nc' && !pk.abc) return '';
   return l.length ? `<p class="sub" style="margin:10px 0 6px">${q || q2 ? 'من ألوانك:' : 'أكتر ألوانك:'}</p><div class="chips">${cs}</div>` : '';
@@ -688,7 +687,7 @@ ${F.add === 'c' || !n ? `<div class="fd"><span class="lb">${n ? 'لون جديد
 ${l >= 1 && !S.empty ? l >= (db.lim || 1) || F.rest ? askBox(l, F.rest) : `<button class="lnk" data-a="rest" data-v="frac">زاد ${KG(l)}. ضيفه لرصيد الكسور بدل فرق الوزن</button>` : ''}${S.left < 0 ? `<p class="hint">الألوان أكتر من الإذن بـ ${KG(Math.max(0, r2(S.sum - S.base - F.use)))}. شوف الأوزان، وفيك تحفظ هيك وبينكتب فرق وزن.</p>` : ''}${ok && F.dh ? `<div class="res">${[sp.left ? `بيضل <b>${KG(sp.left)}</b> بلا لون على هالإذن.` : 'الإذن تشكّل كله.', sp.diff > 0 ? `و${KG(sp.diff)} فرق وزن.` : '', sp.frac ? `${F.rest === 'frac' ? '' : 'الكسر '}${N(sp.frac)} بينزل برصيد ${esc(hn(F.dh))}، وبيصير <b>${KG(r2(bal - F.use + sp.frac))}</b>.` : ''].filter(Boolean).join(' ')}</div>` : ''}${n ? noteField('ملاحظات') : ''}` };
 }
 function saveShape() {
-  for (const x of form.cs) if (!x.id) x.n = asC(x.n, form.dh);
+  for (const x of form.cs) if (!x.id) x.n = asC(x.n);
   const o = snap(), F = form, S = curS(), m = S.m, l = r2(S.w + F.use - S.sum); if (m.J) return saveJoint(F, S, l, o); let y = db.Y.find(y => y.r === m.id); const was = !!y, oc = y?.c || [];
   if (!y) db.Y.push(y = sign({ id: db.next++, r: m.id, d: ago(0) }));
   Object.assign(y, { dh: F.dh, c: F.cs.map((x, i) => ({ id: x.id || db.next++, n: x.n, kg: S.ws[i], m: F['m' + x.u] || '', o: F['o' + x.u] || '', r: x.r, ...(p => ({ ...asSum('kx', F['k' + x.u], S.ws[i], p?.kx, p?.kg), ...kept(p) }))(oc.find(p => p.id === x.id)) })) }); m.dh = F.dh; if (F.dh === HF && F.hf) m.hf = F.hf; else if (F.dh !== HF) delete m.hf;
@@ -1055,7 +1054,7 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   frc: b => { const o = snap(), { c } = colOf(+b.dataset.c), was = c.fr; if (!was) return openSheet({ kind: 'frc', c: c.id, max: +b.dataset.v, kg: String(+b.dataset.v) }); delete c.fr; draw(); say(`رجع ${KG(was)} للون`, o); },
   skp: b => { const o = snap(), m = db.M.find(m => m.id === +b.dataset.id); if (m.skip) { delete m.skip; m.sk = 1; } else { m.skip = 1; delete m.sk; } const g = () => { draw(); say(`${m.skip ? 'رجعت مو محسوبة' : 'صارت محسوبة'}. الباقي عند ${esc(fn(m.f))} ${KG(sum(accs(m.f)).bal)}`, o); }; form ? closeThen(g) : g(); }, codes: () => { LN.codesNow(sheet); },
   pr: b => { form = form.kind === 'dy' ? { ...form, r: +b.dataset.id, c: dc1(form.v, +b.dataset.id) } : shapeOf(+b.dataset.id); sheet(); sh.querySelector('.shb').scrollTop = 0; },
-  pickc: b => { const n = b.dataset.v.trim().replace(/\s+/g, ' '), F = form, u = ++F.u, k = (m => db.C.find(x => plain(x) === plain(m)) || m)(asC(n, F.dh)); F.cs.push({ u, id: 0, n: k, r: [] }); F['m' + u] = (m => m.J ? jdoc(m) : m.doc || '')(PM(F.r).m); F.add = F.nn = F.nc = ''; sheet(); openPad('k' + u, 2); },
+  pickc: b => { const n = b.dataset.v.trim().replace(/\s+/g, ' '), F = form, u = ++F.u, k = (m => db.C.find(x => plain(x) === plain(m)) || m)(asC(n)); F.cs.push({ u, id: 0, n: k, r: [] }); F['m' + u] = (m => m.J ? jdoc(m) : m.doc || '')(PM(F.r).m); F.add = F.nn = F.nc = ''; sheet(); openPad('k' + u, 2); },
   allf: () => { form.of = 0; sheet(); }, dropc: b => { form.cs = form.cs.filter(x => x.u !== +b.dataset.v); sheet(); },
   rest: b => { if (!b.dataset.id) { form.rest = b.dataset.v; return sheet(); } const o = snap(), id = +b.dataset.id, G = joint(db, id); if (G?.j.s) G.j.rest = b.dataset.v; else db.Y.find(y => y.r === id).rest = b.dataset.v; draw(); say(b.dataset.v === 'left' ? 'ضل باقي بلا لون على الإذن' : b.dataset.v === 'frac' ? 'نزل برصيد الكسور' : 'انحسب فرق وزن', o); },
   zero: () => { form.zd = zeroAt(form.dh).id; sheet(); draw(); }, unzero: () => { db.Z = db.Z.filter(z => z.id !== form.zd); form.zd = 0; sheet(); draw(); }, unz: b => { const o = snap(); db.Z = db.Z.filter(z => z.id !== +b.dataset.id); sheet(); draw(); say('رجع الرصيد', o); },
