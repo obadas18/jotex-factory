@@ -53,7 +53,7 @@ window.LINK = (() => {
       try { f = await b.figures(true); } catch (e) { if (e.message !== 'pin') throw e; return 'relock'; }
       if (!f) return b.data.err || 'empty';
     }
-    box = b; word = pin; shown = f.at || 0; lost = new Set(f.gone); copyErr = ''; if (started) app?.adopt({ db: f.db, src: clone(f.db) }); else window.REAL = f.db; return true;
+    box = b; word = pin; shown = f.at || 0; lost = new Set(f.gone); late = new Set(f.due); copyErr = ''; if (started) app?.adopt({ db: f.db, src: clone(f.db) }); else window.REAL = f.db; return true;
   }
   const WHY = {
     wait: 'انبعت الطلب. أول ما ينسمح لهالموبايل بتنفتح لحالها.', stop: 'هالموبايل موقوف. صاحب التطبيق بيرجع يسمح له.', empty: 'اللابتوب لسا ما بعت الأرقام. شغّله، وبتنفتح لحالها.', relock: 'كلمة المرور تغيّرت، واللابتوب لسا ما قفل الأرقام فيها. شغّله، وبتنفتح لحالها.',
@@ -74,7 +74,7 @@ window.LINK = (() => {
   const clone = x => JSON.parse(JSON.stringify(x));
   const me = () => { const m = box?.me(); return m ? { ...m, n: Math.round(m.base / BASE) } : { own: 0, rec: 0, who: c?.who || '', n: 0, base: 0 }; };
   const mine = id => { const b = me().base; return !!b && id >= b && id < b + BASE; };
-  let auto = new Map(), miss = [], lost = new Set(); // lost: مسجّل بالتطبيق وما لقاه اللابتوب بالإكسل
+  let auto = new Map(), miss = [], lost = new Set(), late = new Set(); // lost: مسجّل بالتطبيق وما لقاه اللابتوب بالإكسل. late: وزنه بالإكسل لسا قبل النقص
   // أرقام التسجيل لازم تضل من مليون هالموبايل، والتثبيت اللي بيحطه التطبيق لحاله على وصل من الإكسل مو تعديل منه
   function prep(db, src, next) {
     const m0 = new Map(src.M.map(m => [m.id, m])); auto = new Map(); for (const m of db.M) { const o = m0.get(m.id); if (o && o.b !== m.b) auto.set(m.id, o); }
@@ -94,7 +94,7 @@ window.LINK = (() => {
     try {
       const ok = await b.send(); if (b.data.err === 'wipe') return gone(); if (b !== box) return;
       if (b.data.err === 'pin') { word = ''; return api.relock('كلمة المرور تغيّرت. اكتب الجديدة'); }
-      if (ok && !app.busy()) { try { const f = await b.figures(); if (b.data.err === 'wipe') return gone(); copyErr = ''; if (f && b === box) { shown = f.at || 0; lost = new Set(f.gone); app.adopt({ db: f.db, src: clone(f.db) }); sig = look(); } } catch (e) { copyErr = e.message === 'pin' ? 'relock' : ''; } }
+      if (ok && !app.busy()) { try { const f = await b.figures(); if (b.data.err === 'wipe') return gone(); copyErr = ''; if (f && b === box) { shown = f.at || 0; lost = new Set(f.gone); late = new Set(f.due); app.adopt({ db: f.db, src: clone(f.db) }); sig = look(); } } catch (e) { copyErr = e.message === 'pin' ? 'relock' : ''; } }
       if (look() !== sig) { if (!app.busy()) sig = look(); app.draw(); }
     } finally { busy = false; }
   }
@@ -117,18 +117,19 @@ window.LINK = (() => {
   const born = x => Math.min(...(x.ids || [x.id]).map(i => parseInt(String(i).split('-').at(-2), 36) || Date.now())), MIN = 6e4;
   const slow = k => { const p = box.data.pend.find(x => x.k === k && !x.msg); if (!p || Date.now() - born(p) < 10 * MIN) return ''; const l = box.data.lap; return !l || Date.now() - l > 10 * MIN ? `اللابتوب ما عم يرد${l ? `، آخر مرة ${at(l).replace(/<[^>]+>/g, '')}` : ''}. بتنكتب لحالها أول ما يشتغل ويكون في نت` : 'اللابتوب شغّال بس لسا ما كتبها. شوف إذا ملف الإكسل مفتوح أو عم يترفع، والسبب مكتوب بشباك البرنامج هنيك'; };
   const LOST = 'مو موجودة بالإكسل. يا سطرها انحذف أو تغيّر هنيك بالإيد، يا انتركت بلا كتابة من شباك البرنامج';
-  const gone1 = (k, m) => lost.has(k) && m.by !== undefined && !box.data.q.some(x => x.k === k) && !box.data.pend.some(x => x.k === k);
+  const LATE = 'الوزن بالإكسل لسا قبل ما طلع منه الخام. إذا ضل هيك، افتح الإذن واحفظه من جديد', lostT = k => lost.has(k) ? LOST : LATE;
+  const gone1 = (k, m) => (lost.has(k) || late.has(k)) && m.by !== undefined && !box.data.q.some(x => x.k === k) && !box.data.pend.some(x => x.k === k);
   // كل شي ما انكتب، ومعه سببه: اللي وقف أول، وبعده اللي مو موجود، وبعده اللي ناطر من زمان
   function alerts(db) {
     if (!box) return []; const o = [], had = new Set(), put = (k, t) => { const id = +k.replace(/^N?[A-Z]_?/, ''), m = db.M.find(m => m.id === id); if (had.has(k)) return; had.add(k); o.push({ k, id: m ? id : 0, n: nmOf(db, k), t }); };
     for (const x of [...box.data.q.filter(x => x.bad), ...box.data.pend.filter(x => x.msg)]) put(x.k, box.state(x.k).hold || x.msg);
-    for (const m of db.M) { const k = xl(db, m); if (k && gone1(k, m)) put(k, LOST); } for (const x of box.data.pend) if (/^[SR]/.test(x.k)) { const t = slow(x.k); if (t) put(x.k, t); }
+    for (const m of db.M) { const k = xl(db, m); if (k && gone1(k, m)) put(k, lostT(k)); } for (const x of box.data.pend) if (/^[SR]/.test(x.k)) { const t = slow(x.k); if (t) put(x.k, t); }
     return o;
   }
-  const xl = (db, m) => m.k === 'S' ? 'S' + m.id : m.k === 'R' && !m.to && !m.buy && ((db.Y.find(y => y.r === m.id) || {}).dh || m.dh) ? 'R' + m.id : '';
+  const xl = (db, m) => m.k === 'D' ? m.v === 'fix' ? '' : (r => r && (m.v === 'move' && xl(db, r) ? 'R' + m.id : xl(db, r)))(db.M.find(x => x.id === m.r)) || '' : m.k === 'S' ? 'S' + m.id : m.k === 'R' && !m.to && !m.buy && ((db.Y.find(y => y.r === m.id) || {}).dh || m.dh) ? 'R' + m.id : '';
   function state(db, m) {
     const k = xl(db, m), s = box.state(k || 'NM_' + m.id); if (s.hold) return { t: `وقفت، ما انكتبت: ${s.hold}`, bad: 1 };
-    if (s === 'phone') return { t: 'لسا على الموبايل' }; if (k && s === 'way') return { t: slow(k) || 'ناطرة اللابتوب', bad: !!slow(k) }; if (k && gone1(k, m)) return { t: LOST, bad: 1 }; if (m.by === undefined) return null;
+    if (s === 'phone') return { t: 'لسا على الموبايل' }; if (k && s === 'way') return { t: slow(k) || 'ناطرة اللابتوب', bad: !!slow(k) }; if (k && gone1(k, m)) return { t: lostT(k), bad: 1 }; if (m.by === undefined) return null;
     return { t: k ? 'انكتبت بالإكسل' : m.k === 'R' && !m.to && !m.buy ? 'بالتطبيق بس، لحد ما تختار المصبغة' : 'بالتطبيق بس' };
   }
   const D = box => box.data, uniq = l => new Set(l.filter(x => !x.k.startsWith('NX_')).map(x => x.k.startsWith('NY_') && x.now ? String(JSON.parse(x.now).r) : x.k.replace(/^N?[A-Z]_?/, ''))).size;

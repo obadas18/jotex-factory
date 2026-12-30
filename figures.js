@@ -32,14 +32,16 @@
   }
 
   function build(c, over) {
-    over = over || {}; const xl = +c.xl || 0, db = plain(c.rec, over), add = [], fix = [], gone = [], held = (c.wait || []).map(w => typeof w === 'string' ? { k: w } : w), wait = new Set([...held.map(w => w.k), ...Object.keys(over).map(k => k.replace(/^NM_/, '')).flatMap(k => ['S' + k, 'R' + k])]);
+    over = over || {}; const xl = +c.xl || 0, db = plain(c.rec, over), add = [], fix = [], gone = [], due = new Set(), held = (c.wait || []).map(w => typeof w === 'string' ? { k: w } : w), wait = new Set([...held.map(w => w.k), ...Object.keys(over).map(k => k.replace(/^NM_/, '')).flatMap(k => ['S' + k, 'R' + k])]);
     for (const k in over) { const m = /^NY_/.test(k) && over[k] && JSON.parse(over[k]); if (m) wait.add('R' + m.r); }
     const name = (l, id) => { const x = (l || []).find(x => x.id === id); return x ? nm(x.n) : ''; }, type = id => { const t = db.T.find(x => x.id === id); return t && !t.u ? nm(t.no || t.nm || t.n) : ''; };
     const SAME = db.same || {}, real = t => { const a = SAME[txt(t)] || LINK.same(t, db.T); return a && db.T.some(x => !x.u && nm(x.no) === nm(a)) ? a : t; }, no = m => nm(m.tno) || type(m.t);
+    const cut = (id, c) => db.M.reduce((s, x) => x.k === 'D' && x.v !== 'fix' && x.r === id && (!c || x.c === c.id) ? s + (+x.kg || 0) : s, c ? +c.fr || 0 : 0), net = (id, m, c) => Math.max(0, Math.round((m.kg - cut(id, c)) * 1e3) / 1e3), eq = (id, m, v) => near(m.kg, v) || near(net(id, m), v);
+    const full = (id, m, v, c) => { const q = cut(id, c), n = net(id, m, c); if (!q || near(n, v)) return q ? m.kg : v; if (near(m.kg, v)) { due.add('R' + id); return v; } return Math.abs(v - n) < Math.abs(v - m.kg) ? Math.round((v + q) * 1e3) / 1e3 : v; };
     const put = (m, k, v, why) => { if (typeof v === 'number' ? near(m[k], v) : txt(m[k]) === txt(v)) return; fix.push([why, k, m[k] === undefined ? '' : m[k], v]); m[k] = v; };
-    const S = db.M.filter(m => m.k === 'S'), R = db.M.filter(m => m.k === 'R' && !m.to), votes = {}, know = {};
+    const S = db.M.filter(m => m.k === 'S'), R = db.M.filter(m => m.k === 'R' && !m.to || m.k === 'D' && m.v === 'move'), votes = {}, know = {};
     const vote = (n, f) => { if (!n || !f) return; const v = votes[nm(n)] = votes[nm(n)] || {}; v[f] = (v[f] || 0) + 1; };
-    for (const x of c.slips) for (const m of S) if (x.doc && m.doc === x.doc && near(m.kg, x.kg)) vote(x.f, m.f); for (const x of c.permits) for (const m of R) if (x.doc && m.doc === x.doc && near(m.kg, x.kg)) vote(x.f, m.f);
+    for (const x of c.slips) for (const m of S) if (x.doc && m.doc === x.doc && near(m.kg, x.kg)) vote(x.f, m.f); for (const x of c.permits) for (const m of R) if (x.doc && m.doc === x.doc && eq(m.id, m, x.kg)) vote(x.f, m.f);
     for (const n in votes) know[n] = +Object.keys(votes[n]).sort((a, b) => votes[n][b] - votes[n][a])[0]; for (const m of R) if (m.buy && !(nm(m.buy) in know)) know[nm(m.buy)] = 0; for (const f of db.F) know[nm(f.n)] = f.id;
     const got = (l, n, mk) => { let x = l.find(x => nm(x.n) === nm(n)); if (!x && txt(n)) { x = Object.assign({ id: hash(mk + nm(n)), n: txt(n) }); l.push(x); } return x ? x.id : 0; };
     const fac = n => know[nm(n)] ?? (know[nm(n)] = got(db.F, n, 'F')), yarn = t0 => { const t = real(t0), x = db.T.find(x => !x.u && nm(x.no || x.nm || x.n) === nm(t)); if (x) return x.id; const id = got(db.T, t, 'T'), y = db.T.find(x => x.id === id); if (y && t.includes('/')) y.no = txt(t); return id; };
@@ -52,8 +54,8 @@
       const ok = ms.filter(Boolean); if (!ok.length || (!W && ok.length < ms.length) || new Set(ok).size < ok.length) return [x];
       const cs = ms.map((m, i) => (m ? (db.Y.find(y => y.r === m.id) || { c: [] }).c : (W.was.c || []).filter(b => W.was.mg[i].ci.map(txt).includes(txt(b.id)))).map(b => ({ b }))), at = x.c.map(() => -1); let last = 0;
       for (const same of [(a, b) => key(a.n) === key(b.n) && near(a.kg, b.kg), (a, b) => key(a.n) === key(b.n)]) x.c.forEach((a, i) => { if (at[i] >= 0) return; for (let j = 0; j < cs.length; j++) { const h = cs[j].find(q => !q.t && same(a, q.b)); if (h) { h.t = 1; at[i] = j; return; } } });
-      const fn = m => { const f = db.F.find(f => f.id === m.f); return m.buy || (f ? f.n : ''); };
-      return ms.map((m, j) => m && Object.assign({}, x, { doc: txt(m.doc), f: fn(m), kg: m.kg, d: m.d, hf: '', c: x.c.filter((a, i) => { if (at[i] >= 0) last = at[i]; return (at[i] >= 0 ? at[i] : last) === j; }).map(a => a.m === x.doc ? Object.assign({}, a, { m: txt(m.doc) }) : a) })).filter(Boolean);
+      const whole = near(ok.reduce((s, m) => s + m.kg, 0), x.kg); const fn = m => { const f = db.F.find(f => f.id === m.f); return m.buy || (f ? f.n : ''); };
+      return ms.map((m, j) => m && Object.assign({}, x, { doc: txt(m.doc), f: fn(m), kg: whole ? m.kg : net(m.id, m), d: m.d, hf: '', c: x.c.filter((a, i) => { if (at[i] >= 0) last = at[i]; return (at[i] >= 0 ? at[i] : last) === j; }).map(a => a.m === x.doc ? Object.assign({}, a, { m: txt(m.doc) }) : a) })).filter(Boolean);
     }) });
     const pair = (xs, ms, tests) => { const a = new Map([...mine].filter(([x, m]) => m && xs.includes(x))), used = new Set(a.values()); for (const t of tests) for (const x of xs) { if (a.has(x)) continue; const h = ms.filter(m => !used.has(m) && t(x, m)); if (h.length) { a.set(x, h[0]); used.add(h[0]); } } return { a, used }; };
     const mine = new Map(), was = k => held.filter(w => w.k[0] === k && w.was); for (const w of was('S')) { const x = c.slips.find(x => !mine.has(x) && txt(x.doc) === txt(w.was.doc) && near(x.kg, w.was.kg) && (w.was.doc || x.d === w.was.d)); if (x) mine.set(x, 0); }
@@ -73,8 +75,8 @@
 
     const from = db.Y.map(y => y.d).filter(Boolean).sort()[0] || '', dh = m => name(db.H, m.dh);
     const p = pair(c.permits, R, [
-      (x, m) => dh(m) === nm(x.dh) && x.doc && m.doc === x.doc && near(m.kg, x.kg) && fac(x.f) === m.f, (x, m) => dh(m) === nm(x.dh) && x.doc && m.doc === x.doc && near(m.kg, x.kg), (x, m) => dh(m) === nm(x.dh) && x.doc && m.doc === x.doc && fac(x.f) === m.f,
-      (x, m) => dh(m) === nm(x.dh) && near(m.kg, x.kg) && m.d === x.d && fac(x.f) === m.f]);
+      (x, m) => dh(m) === nm(x.dh) && x.doc && m.doc === x.doc && eq(m.id, m, x.kg) && fac(x.f) === m.f, (x, m) => dh(m) === nm(x.dh) && x.doc && m.doc === x.doc && eq(m.id, m, x.kg), (x, m) => dh(m) === nm(x.dh) && x.doc && m.doc === x.doc && fac(x.f) === m.f,
+      (x, m) => dh(m) === nm(x.dh) && eq(m.id, m, x.kg) && m.d === x.d && fac(x.f) === m.f]);
     let old = 0;
     for (const x of c.permits) {
       if (mine.has(x) && !mine.get(x)) continue; let m = p.a.get(x), w = 'إذن ' + x.doc, busy = false;
@@ -82,19 +84,19 @@
         const id = hash(['R', x.dh, x.doc, nm(x.f), x.kg].join('|')); if (!x.d || (from && x.d < from) || over['NM_' + id] !== undefined || db.M.some(m => m.id === id)) { old++; continue; }
         m = { id, k: 'R', f: fac(x.f), t: fac(x.f) ? guess(db, fac(x.f)) : 0, d: x.d, kg: x.kg, doc: x.doc, n: 0, dh: got(db.H, x.dh, 'H'), xl: 1 }; if (!m.f) m.buy = x.f; if (x.mc) m.mc = x.mc; if (x.hf) m.hf = x.hf; db.M.push(m); add.push('R' + id);
       } else if (wait.has('R' + m.id)) busy = true;
-      else { if (!m.parts && !m.z) put(m, 'kg', x.kg, w); if (x.d && m.d) put(m, 'd', x.d, w); if (x.doc) put(m, 'doc', x.doc, w); if (x.hf && !m.z) put(m, 'hf', x.hf, w); }
+      else { if (!m.parts && !m.z) put(m, 'kg', full(m.id, m, x.kg), w); if (x.d && m.d) put(m, 'd', x.d, w); if (x.doc) put(m, 'doc', x.doc, w); if (x.hf && !m.z) put(m, 'hf', x.hf, w); }
       if (m.z || !x.c.length) continue;
       let y = db.Y.find(y => y.r === m.id); if (!y) { if (busy) continue; const id = hash('Y|' + m.id); y = { id, r: m.id, dh: m.dh, d: x.d || m.d, c: [], xl: 1 }; db.Y.push(y); add.push('Y' + id); }
-      const cs = pair(x.c, y.c, [(a, b) => key(a.n) === key(b.n) && near(a.kg, b.kg), (a, b) => key(a.n) === key(b.n)]);
+      const cs = pair(x.c, y.c, [(a, b) => key(a.n) === key(b.n) && (near(a.kg, b.kg) || near(a.kg, net(m.id, b, b))), (a, b) => key(a.n) === key(b.n)]);
       x.c.forEach((a, i) => {
         let b = cs.a.get(a); const tag = `${m.id}|${key(a.n)}|${i}`; if (!b) { if (busy && !a.r.length) return; b = { id: hash('C|' + tag), n: a.n, kg: a.kg, m: a.m, o: a.o, r: [] }; y.c.push(b); add.push('C' + b.id); }
-        else if (!busy) { if (a.kg) put(b, 'kg', a.kg, w); if (a.o) put(b, 'o', a.o, w); if (a.m && b.m) put(b, 'm', a.m, w); }
+        else if (!busy) { if (a.kg) put(b, 'kg', full(m.id, b, a.kg, b), w); if (a.o) put(b, 'o', a.o, w); if (a.m && b.m) put(b, 'm', a.m, w); }
         const was = (b.r || []).slice(); b.r = a.r.map((r, j) => { const s = txt(r.s).replace(/ \d+$/, ''), k = was.findIndex(q => q && q.d === r.d && q.x === r.x && near(q.k, r.k) && near(q.a, r.a)), old = k < 0 ? null : was.splice(k, 1)[0]; return Object.assign(old || { id: hash(`r|${tag}|${j}|${r.d}|${r.x}`) }, { d: r.d, x: r.x, a: r.a, k: r.k, n: r.n, s }, r.q ? { q: 1 } : {}); });
       });
     }
-    for (const m of R) if (!m.z && !p.used.has(m) && m.dh && !wait.has('R' + m.id)) gone.push('R' + m.id);
+    for (const m of R) if (!m.z && !p.used.has(m) && m.dh && !wait.has('R' + m.id) && !(m.kg > 0 && !net(m.id, m))) gone.push('R' + m.id);
     db.next = Math.max(...[...['M', 'Y', 'K', 'F', 'T', 'P', 'H'].flatMap(k => (db[k] || []).map(x => x.id)), ...db.Y.flatMap(y => y.c.flatMap(c => [c.id, ...c.r.map(r => r.id)])), 0].filter(x => x < BY)) + 1;
-    return { db, add, fix, gone, old, at: c.at, xl };
+    return { db, add, fix, gone, due: [...due], old, at: c.at, xl };
   }
   const guess = (db, f) => { const l = db.M.filter(m => m.k === 'R' && m.f === f && !m.parts && m.t).sort((a, b) => a.d < b.d ? 1 : -1); return l.length ? l[0].t : (db.T.find(t => t.u) || db.T[0] || {}).id; };
   return { open, records, plain, build };
