@@ -25,11 +25,13 @@ window.LINK = (() => {
     for (const k of NM) for (const x of db[k] || []) if (x.s) { x.x = k === 'T' ? { n: x.n, no: x.no || '', nm: x.nm || '' } : { n: x.n }; Object.assign(x, x.s); delete x.s; }
     const cn = db.cn || {}, d = n => cn[n] || n; if (Object.keys(cn).length) { for (const y of db.Y) for (const c of y.c) c.n = d(c.n); db.C = db.C.map(d); if (db.CX) db.CX = db.CX.map(d); }
   }
+  // تصحيحات الجاهز بتنحط فوق اللي من الإكسل بالعرض بس (logic.js: lay)، وبالتسجيل بيضل الأصل ومعه التصحيح لحاله
+  const bareY = y => y.c.some(c => c.re || c.rx || c.r?.some(r => r.o || r.hd)) ? { ...y, c: y.c.map(c => ({ ...c, r: bareR(c) })) } : y;
   function hide(o) { // اللي ما تغيّر بيرجع هو نفسه حرف بحرف، حتى ما ينبعت شي ما صار
     const was = (k, x) => { const a = src0.get(k + x.id); return a && canon(a) === canon(x) ? a : x; };
     for (const k of NM) o[k] = (o[k] || []).map(x => { if (!x.x) return was(k, x); const { x: e, ...y } = x, s = { n: y.n }; if (k === 'T') { s.no = y.no || ''; s.nm = y.nm || ''; if (y.mu) s.mu = 1; delete y.mu; } return was(k, { ...y, ...e, s }); });
     const back = new Map(Object.entries(o.cn || {}).map(([a, b]) => [b, a])), e = n => back.get(n) || n; if (back.size) { o.C = o.C.map(e); if (o.CX) o.CX = o.CX.map(e); }
-    o.Y = o.Y.map(y => was('Y', back.size ? { ...y, c: y.c.map(c => ({ ...c, n: e(c.n) })) } : y)); return o;
+    o.Y = o.Y.map(bareY).map(y => was('Y', back.size ? { ...y, c: y.c.map(c => ({ ...c, n: e(c.n) })) } : y)); return o;
   }
   // الإكسل ما بيعرف غير النمرة، ونفس النمرة ممكن تكون لخيطين. الوصل اللي نمرته ما تغيّرت بالإكسل بيضل على خيطه
   function build(c, over) {
@@ -51,7 +53,7 @@ window.LINK = (() => {
       try { f = await b.figures(true); } catch (e) { if (e.message !== 'pin') throw e; return 'relock'; }
       if (!f) return b.data.err || 'empty';
     }
-    box = b; word = pin; shown = f.at || 0; copyErr = ''; if (started) app?.adopt({ db: f.db, src: clone(f.db) }); else window.REAL = f.db; return true;
+    box = b; word = pin; shown = f.at || 0; lost = new Set(f.gone); copyErr = ''; if (started) app?.adopt({ db: f.db, src: clone(f.db) }); else window.REAL = f.db; return true;
   }
   const WHY = {
     wait: 'انبعت الطلب. أول ما ينسمح لهالموبايل بتنفتح لحالها.', stop: 'هالموبايل موقوف. صاحب التطبيق بيرجع يسمح له.', empty: 'اللابتوب لسا ما بعت الأرقام. شغّله، وبتنفتح لحالها.', relock: 'كلمة المرور تغيّرت، واللابتوب لسا ما قفل الأرقام فيها. شغّله، وبتنفتح لحالها.',
@@ -72,7 +74,7 @@ window.LINK = (() => {
   const clone = x => JSON.parse(JSON.stringify(x));
   const me = () => { const m = box?.me(); return m ? { ...m, n: Math.round(m.base / BASE) } : { own: 0, rec: 0, who: c?.who || '', n: 0, base: 0 }; };
   const mine = id => { const b = me().base; return !!b && id >= b && id < b + BASE; };
-  let auto = new Map(), miss = [];
+  let auto = new Map(), miss = [], lost = new Set(); // lost: مسجّل بالتطبيق وما لقاه اللابتوب بالإكسل
   // أرقام التسجيل لازم تضل من مليون هالموبايل، والتثبيت اللي بيحطه التطبيق لحاله على وصل من الإكسل مو تعديل منه
   function prep(db, src, next) {
     const m0 = new Map(src.M.map(m => [m.id, m])); auto = new Map(); for (const m of db.M) { const o = m0.get(m.id); if (o && o.b !== m.b) auto.set(m.id, o); }
@@ -88,24 +90,45 @@ window.LINK = (() => {
   }
   const look = () => JSON.stringify([box.data.err, copyErr, box.data.q.map(x => [x.k, x.bad]), box.data.pend, box.me(), shown, Math.floor((Date.now() - (box.data.lap || 0)) / 36e5)]);
   async function sync() {
-    if (busy || !box || !app || dead) return; busy = true; const b = box;
+    if (Date.now() - cdTry > 36e5) codesNow(); if (busy || !box || !app || dead) return; busy = true; const b = box;
     try {
       const ok = await b.send(); if (b.data.err === 'wipe') return gone(); if (b !== box) return;
       if (b.data.err === 'pin') { word = ''; return api.relock('كلمة المرور تغيّرت. اكتب الجديدة'); }
-      if (ok && !app.busy()) { try { const f = await b.figures(); if (b.data.err === 'wipe') return gone(); copyErr = ''; if (f && b === box) { shown = f.at || 0; app.adopt({ db: f.db, src: clone(f.db) }); sig = look(); } } catch (e) { copyErr = e.message === 'pin' ? 'relock' : ''; } }
+      if (ok && !app.busy()) { try { const f = await b.figures(); if (b.data.err === 'wipe') return gone(); copyErr = ''; if (f && b === box) { shown = f.at || 0; lost = new Set(f.gone); app.adopt({ db: f.db, src: clone(f.db) }); sig = look(); } } catch (e) { copyErr = e.message === 'pin' ? 'relock' : ''; } }
       if (look() !== sig) { if (!app.busy()) sig = look(); app.draw(); }
     } finally { busy = false; }
   }
   function run(a) {
-    app = a; sig = look(); setInterval(() => { if (!document.hidden && !api.locked()) sync(); }, EVERY); addEventListener('online', sync);
+    app = a; sig = look(); codesNow(() => app.draw()); setInterval(() => { if (!document.hidden && !api.locked()) sync(); }, EVERY); addEventListener('online', sync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !api.locked()) sync(); }); sync();
   }
 
+  /* ---------- شيت الأكواد: نفس الورقة المنشورة اللي بيقراها السكنر (كود، لون)، قراءة بس ---------- */
+  const CK = 'jotex-factory-codes', CU = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVWkApTY8dytMKHy7aIlmfnnX7NINAV3ZTJBk6qX-dA2mBB3-v0A9Z4Tq4vdq6kOTjGtNZlSruDNuJ/pub?gid=0&single=true&output=csv';
+  let cd = (() => { try { const x = JSON.parse(localStorage.getItem(CK)); return Array.isArray(x?.l) ? x : null; } catch (e) { return null; } })() || { t: 0, l: [] }, cdTry = 0, cdErr = false;
+  const csv = t => { const R = []; let r = [], f = '', q = false; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ',') { r.push(f); f = ''; } else if (c === '\n') { r.push(f); R.push(r); r = []; f = ''; } else if (c !== '\r') f += c; } if (f || r.length) { r.push(f); R.push(r); } return R; };
+  const dig = s => String(s || '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  async function codesNow(done) {
+    cdTry = Date.now(); try { const r = await fetch(CU, { cache: 'no-store' }); if (!r.ok) throw 0; const l = csv(await r.text()).map(r => [dig(r[0]), String(r[1] || '').replace(/\s+/g, ' ').trim()]).filter(r => /^\d{1,8}$/.test(r[0]) && r[1]).map(r => r[1] + ' ' + +r[0]); if (!l.length) throw 0; cd = { t: Date.now(), l }; cdErr = false; store.setItem(CK, JSON.stringify(cd)); } catch (e) { cdErr = true; } done?.();
+  }
+  const codesT = () => cd.l.length ? `<bdi>${cd.l.length}</bdi> كود، آخر تحديث ${at(cd.t)}${cdErr ? '. هلق ما قدرت أقراه' : ''}` : cdErr ? 'ما قدرت أقراه هلق. الألوان القديمة موجودة' : 'لسا ما انقرا';
   /* ---------- وين وصلت كل تسجيلة ---------- */
+  // وقت التسجيلة مكتوب برقمها. ليش لسا ناطرة: اللابتوب مطفي، أو شغّال وما كتب
+  const born = x => Math.min(...(x.ids || [x.id]).map(i => parseInt(String(i).split('-').at(-2), 36) || Date.now())), MIN = 6e4;
+  const slow = k => { const p = box.data.pend.find(x => x.k === k && !x.msg); if (!p || Date.now() - born(p) < 10 * MIN) return ''; const l = box.data.lap; return !l || Date.now() - l > 10 * MIN ? `اللابتوب ما عم يرد${l ? `، آخر مرة ${at(l).replace(/<[^>]+>/g, '')}` : ''}. بتنكتب لحالها أول ما يشتغل ويكون في نت` : 'اللابتوب شغّال بس لسا ما كتبها. شوف إذا ملف الإكسل مفتوح أو عم يترفع، والسبب مكتوب بشباك البرنامج هنيك'; };
+  const LOST = 'مو موجودة بالإكسل. يا سطرها انحذف أو تغيّر هنيك بالإيد، يا انتركت بلا كتابة من شباك البرنامج';
+  const gone1 = (k, m) => lost.has(k) && m.by !== undefined && !box.data.q.some(x => x.k === k) && !box.data.pend.some(x => x.k === k);
+  // كل شي ما انكتب، ومعه سببه: اللي وقف أول، وبعده اللي مو موجود، وبعده اللي ناطر من زمان
+  function alerts(db) {
+    if (!box) return []; const o = [], had = new Set(), put = (k, t) => { const id = +k.replace(/^N?[A-Z]_?/, ''), m = db.M.find(m => m.id === id); if (had.has(k)) return; had.add(k); o.push({ k, id: m ? id : 0, n: nmOf(db, k), t }); };
+    for (const x of [...box.data.q.filter(x => x.bad), ...box.data.pend.filter(x => x.msg)]) put(x.k, box.state(x.k).hold || x.msg);
+    for (const m of db.M) { const k = xl(db, m); if (k && gone1(k, m)) put(k, LOST); } for (const x of box.data.pend) if (/^[SR]/.test(x.k)) { const t = slow(x.k); if (t) put(x.k, t); }
+    return o;
+  }
   const xl = (db, m) => m.k === 'S' ? 'S' + m.id : m.k === 'R' && !m.to && !m.buy && ((db.Y.find(y => y.r === m.id) || {}).dh || m.dh) ? 'R' + m.id : '';
   function state(db, m) {
     const k = xl(db, m), s = box.state(k || 'NM_' + m.id); if (s.hold) return { t: `وقفت، ما انكتبت: ${s.hold}`, bad: 1 };
-    if (s === 'phone') return { t: 'لسا على الموبايل' }; if (k && s === 'way') return { t: 'ناطرة اللابتوب' }; if (m.by === undefined) return null;
+    if (s === 'phone') return { t: 'لسا على الموبايل' }; if (k && s === 'way') return { t: slow(k) || 'ناطرة اللابتوب', bad: !!slow(k) }; if (k && gone1(k, m)) return { t: LOST, bad: 1 }; if (m.by === undefined) return null;
     return { t: k ? 'انكتبت بالإكسل' : m.k === 'R' && !m.to && !m.buy ? 'بالتطبيق بس، لحد ما تختار المصبغة' : 'بالتطبيق بس' };
   }
   const D = box => box.data, uniq = l => new Set(l.filter(x => !x.k.startsWith('NX_')).map(x => x.k.startsWith('NY_') && x.now ? String(JSON.parse(x.now).r) : x.k.replace(/^N?[A-Z]_?/, ''))).size;
@@ -120,7 +143,7 @@ window.LINK = (() => {
   const bar = () => { const n = now(); return `<button class="grp mv lkb" data-a="xl"><span><b${n.bad ? ' class="neg"' : ''}>${n.t}</b><small>${n.s}</small></span><span class="go">شوف</span></button>`; };
   const nmOf = (db, k) => { const id = +k.replace(/^\D+/, ''), m = db.M.find(m => m.id === id); if (!m) return k[0] === 'K' ? 'تثبيت' : 'تسجيلة محذوفة'; const f = db.F.find(f => f.id === m.f)?.n || (m.buy ? `مشترى من ${m.buy}` : ''); return `${m.k === 'S' ? 'وصل' : m.k === 'R' ? 'إذن' : 'حركة'} ${m.doc || 'بلا رقم'}${f ? `، ${f}` : ''}`; };
   function xlForm(db) {
-    const d = D(box), n = now(), l = new Map(); for (const x of [...d.q, ...d.pend]) if (/^[SR]/.test(x.k) || x.bad || x.msg) { const s = box.state(x.k); l.set(x.k, s); }
+    const d = D(box), n = now(), l = new Map(); for (const x of [...d.q, ...d.pend]) if (/^[SR]/.test(x.k) || x.bad || x.msg) { const s = box.state(x.k); l.set(x.k, s === 'way' && slow(x.k) ? { hold: slow(x.k) } : s); } for (const x of alerts(db)) if (!l.has(x.k)) l.set(x.k, { hold: x.t });
     return { title: 'الربط بالإكسل', nofoot: 1, body: `<p class="lead" style="margin-top:6px">${n.t}</p><p class="sub">${n.s}</p>
 ${l.size ? `<div class="grp" style="margin-top:14px">${[...l].map(([k, s]) => `<div class="mv"><span><b>${esc(nmOf(db, k))}</b><small class="xs${s.hold ? ' b' : ''}">${s.hold ? esc(s.hold) : s === 'phone' ? 'لسا على الموبايل' : 'ناطرة اللابتوب'}</small></span></div>`).join('')}</div>` : ''}
 <div class="sec"><h2>بينكتب بالإكسل</h2></div><p class="sub">الخيط الداخل، والخام الخارج من المصانع للمصبغة، وتشكيله. وتعديلهن وحذفهن كمان. الجاهز بيضل من السكنر.</p>
@@ -150,6 +173,6 @@ ${l.size ? `<div class="grp" style="margin-top:14px">${[...l].map(([k, s]) => `<
   const isCo = n => hs(n) === 3437085429, same = (t, T) => hs(t) === 2272010694 ? T.find(x => !x.u && hs(x.no) === 315583199)?.no : undefined;
   const cfg = db => ({ hf: db.H.find(h => isCo(h.n))?.id || 0, src: db.P.find(p => hs(p.n) === 1306680080)?.n || '', furNo: db.T.find(t => hs(t.no) === 315583199)?.no || '', isF: n => /فرو|وشين/.test(n) });
 
-  const api = { on: !!c, saved: () => c, enter, WHY, AGAIN, check, save, me, mine, prep, rec, run, state, bar, xlForm, row, phones, phonesForm, cfg, isCo, same, locked: () => false, relock() {}, setup() {} };
+  const api = { alerts, codes: () => cd, codesNow, codesT, on: !!c, saved: () => c, enter, WHY, AGAIN, check, save, me, mine, prep, rec, run, state, bar, xlForm, row, phones, phonesForm, cfg, isCo, same, locked: () => false, relock() {}, setup() {} };
   return api;
 })();

@@ -129,7 +129,8 @@ const total = s => {
    Y = {id, r: رقم حركة الخام (الإذن), dh مصبغة, hf رقم الحافظة, rest, use, c: [{id, n لون, kg, m رقم رسالة, o أمر تشغيل, r: [{id, d, x إذن المصبغة, a خام رجع, k جاهز, n توب, s مستودع, q درجة تانية}]}]}
    التشكيل على الكيلو الكامل: 1,234.5 بتتشكّل 1,234، والخام الرايح بيضل محسوب بكسوره.
    الكسر (0.5) ما بيضيع: بيضل «رصيد كسور» عند نفس المصبغة، وبيبيّن لما ينفتح الإذن اللي بعده. use = كيلوات دخلت من هالرصيد بهالتشكيل.
-   كيلو أو أكتر بلا لون: rest = left (باقي بدو تشكيل) أو diff (فرق وزن وخلص)، وبلا جواب بتنسأل */
+   كيلو أو أكتر بلا لون: rest = left (باقي بدو تشكيل) أو diff (فرق وزن وخلص) أو frac (نزل برصيد الكسور)، وبلا جواب بتنسأل.
+   وباقي لون وصل أغلبه ممكن ينزل برصيد الكسور كمان: c.fr = كيلوات طلعت من اللون للرصيد */
 const whole = kg => Math.floor(kg + 1e-6);
 // lim: من كم كيلو بنسأل. من كيلو لتحت الحد بتنحسب فرق وزن لحالها (rest = auto إذا انحفظت هيك، بلا جواب منه)
 function spread(kg, sum, rest, use = 0, lim = 1, w = whole(kg)) { // w: الكيلو الكامل. بالدمج مجموع كل إذن لحاله، حتى كسورهن ما تصير كيلو
@@ -137,7 +138,7 @@ function spread(kg, sum, rest, use = 0, lim = 1, w = whole(kg)) { // w: الكي
   if (!sum) return { left: kg, diff: 0, frac: 0, ask: false };
   const l = r2(w + use - sum), over = r2(sum - kg - use);
   if (l < 0) return { left: 0, diff: -over, frac: 0, ask: false };           // الألوان أكتر من الإذن
-  const frac = r2(kg - w + (l < 1 ? l : 0));
+  const frac = r2(kg - w + (l < 1 || rest === 'frac' ? l : 0)); if (rest === 'frac' && l >= 1) return { left: 0, diff: 0, frac, ask: false };
   return l < 1 ? { left: 0, diff: 0, frac, ask: false } : { left: rest === 'diff' ? 0 : l, diff: rest === 'diff' ? l : 0, frac, ask: !rest };
 }
 const add = (l, k) => r2(l.reduce((s, x) => s + (x[k] || 0), 0));
@@ -146,11 +147,12 @@ const dye = (db, m) => dyeX(db, m, db.Y.find(y => y.r === m.id), db.M.filter(x =
 function dyeX(db, m, y, D, kg, w) {
   const out = D.filter(x => x.v !== 'fix'), g = c => add(out.filter(x => (x.c || 0) === c), 'kg'), base = Math.max(0, r2(kg - g(0)));
   const c = (y?.c || []).map(x => {
-    const f = D.filter(z => z.v === 'fix' && !z.back && z.c === x.id), fix = add(f, 'kg'), gone = g(x.id), need = Math.max(0, r2(x.kg - gone)), a = add(x.r, 'a'), gk = add(x.r, 'k'), open = Math.max(0, r2(need - Math.max(a, gk))), done = x.r.length > 0 && open <= Math.max(30, need * .05);
+    const f = D.filter(z => z.v === 'fix' && !z.back && z.c === x.id), fix = add(f, 'kg'), gone = r2(g(x.id) + (x.fr || 0)), need = Math.max(0, r2(x.kg - gone)), a = add(x.r, 'a'), gk = add(x.r, 'k'), open = Math.max(0, r2(need - Math.max(a, gk))), done = x.r.length > 0 && open <= Math.max(30, need * .05);
     return { x, a, gk, k: r2(gk - fix), fix, gone, need, open, n: add(x.r, 'n') - add(f, 'n'), rem: done ? 0 : open, st: !x.r.length ? gone && !need ? 'gone' : 'wait' : done ? 'done' : 'part' };
   });
   const sum = add(c.map(c => c.x), 'kg'), has = c.length > 0, sp = has ? spread(base, sum, y.rest, y.use, db.lim, w) : { left: base, diff: 0, frac: 0, ask: false }, all = has && c.every(c => c.st === 'done' || c.st === 'gone');
   if (all && sp.ask) Object.assign(sp, { diff: sp.left, left: 0, ask: false }); // رجع كله قبل ما ينسأل: الفرق خلص
+  sp.frac = r2(sp.frac + c.reduce((s, c) => s + (c.x.fr || 0), 0)); // باقي الألوان اللي نزل برصيد الكسور
   const a = add(c, 'a'), gk = add(c, 'gk'), fix = add(c, 'fix'), sent = has ? Math.max(0, r2(Math.min(sum + sp.left, base + (y.use || 0)) - add(c, 'gone'))) : base, wait = r2(add(c.filter(c => c.st === 'wait'), 'need') + (has ? sp.left : 0));
   const tot = Math.max(0, r2(sent - Math.max(a, gk)), Math.min(wait, sent)), done = has ? !sp.left && (all || (!wait && tot <= Math.max(30, sent * .02))) : !base;
   return { m, y, c, sum, ...sp, base, D, back: add(out.filter(x => x.v === 'back'), 'kg'), move: add(out.filter(x => x.v === 'move'), 'kg'), fix, a, k: add(c, 'k'), n: add(c, 'n'), sent, rem: !has ? base : done ? 0 : tot, st: done ? fix ? 'in' : 'done' : has ? 'in' : 'wait', pct: sent ? Math.min(100, a / sent * 100) : 0 };
@@ -161,17 +163,48 @@ function dyeX(db, m, y, D, kg, w) {
 const FAR = 10;
 function loss(p) {
   if (p.P && !p.m.J.j.s) { const L = p.P.map(loss), a = add(L, 'a'), k = add(L, 'k'), z = r2(a - k); return { a, k, z, pct: a ? z / a * 100 : null, miss: L.flatMap(x => x.miss) }; }
-  const far = (a, k) => a <= 0 || Math.abs(a - k) > a * FAR / 100, miss = []; let a = 0, k = 0;
+  const far = (a, k) => a <= 0 || Math.abs(a - k) > a * FAR / 100, miss = []; // c.cl: صاحب التطبيق قال احسبه متل ما هو
+  let a = 0, k = 0;
   const S = p.c.filter(c => c.a || c.gk), A = add(S, 'a'), K = add(S, 'gk');
   if (p.st === 'done' && A > 0 && !far(A, K)) { a = A; k = K; }
   else for (const c of S) {
-    if (!far(c.a, c.gk)) { a += c.a; k += c.gk; continue; }
+    if (!far(c.a, c.gk) || (c.x.cl && c.a > 0)) { a += c.a; k += c.gk; continue; }
     const G = []; for (const x of c.x.r.slice().sort(byTime)) { if (x.a || !G.length) G.push({ a: x.a || 0, k: 0 }); G.at(-1).k += x.k || 0; } // كل خام مع الجاهز اللي إجا بعده
     let m = 0; for (const g of G) if (far(g.a, g.k)) m += g.a - g.k; else { a += g.a; k += g.k; }
-    if (r2(m)) miss.push({ n: c.x.n, kg: r2(m) });
+    if (r2(m)) miss.push({ n: c.x.n, id: c.x.id, a: c.a, k: c.gk, kg: r2(m) });
   }
   a = r2(a); const z = r2(a - k); return { a, k: r2(k), z, pct: a ? z / a * 100 : null, miss };
 }
+/* ليش الهالك فوق HI بالمية، ووين: من الأرقام المكتوبة بس. at = الألوان اللي عليها الهالك وسبب كل واحد إذا مبيّن، even = موزّع على الكل.
+   السبب احتمال من الأرقام مو حكم، واللي ما إله تفسير بيرجع بلا سبب وما بينخترع */
+const HI = 2;
+function lossWhy(p) {
+  const ls = loss(p); if (ls.pct === null || ls.pct <= HI) return null;
+  const miss = new Set(ls.miss.map(x => x.id)), C = p.c.filter(c => c.a > 0 && c.gk > 0 && !miss.has(c.x.id)).map(c => ({ c, id: c.x.id, n: c.x.n, z: r2(c.a - c.gk), pct: (c.a - c.gk) / c.a * 100 })), up = C.filter(x => x.z > 0).sort((a, b) => b.z - a.z);
+  const at = up.filter(x => x.pct > HI), gain = C.filter(x => x.z < 0).sort((a, b) => a.z - b.z)[0];
+  for (const x of at) {
+    const c = x.c, w = x.why = [], avg = c.n ? c.gk / c.n : 0, m = avg ? Math.round(x.z / avg) : 0, over = r2(c.a - c.x.kg), R = c.x.r.slice().sort(byTime), G = [];
+    for (const r of R) { if (r.a || !G.length) G.push({ r, a: r.a || 0, k: 0 }); G.at(-1).k += r.k || 0; }
+    const none = R.filter(r => r.a > 0 && !r.k); if (none.length) w.push({ t: 'none', r: none[0] });
+    if (G.length > 1) { const g = G.map(g => ({ r: g.r, z: r2(g.a - g.k) })).sort((a, b) => b.z - a.z)[0]; if (g.z >= x.z * .6) x.r = g; }
+    if (over >= 1 && over >= x.z * .4) w.push({ t: 'over', kg: over, was: c.x.kg, a: c.a });
+    if ((m === 1 || m === 2) && Math.abs(x.z - m * avg) <= avg * .15) w.push({ t: 'roll', m, avg: r2(avg) });
+    if (gain && -gain.z >= x.z * .4) w.push({ t: 'swap', n: gain.n, kg: -gain.z });
+  }
+  return { z: ls.z, pct: ls.pct, at, even: at.length > 1 && at.length === C.length };
+}
+/* تصحيح الجاهز من صاحب التطبيق، بالتطبيق بس: الوصول بييجي من الإكسل (السكنر بيكتبه)، والتصحيح بيضل لحاله على اللون.
+   c.re = {بصمة الوصول الأصلي: {a, k, n، أو x: 1 مو محسوب}}، وc.rx = [{id, d, x, a, k, n, note}] وصول ناقص انضاف بالإيد.
+   إذا تغيّر الأصل بالإكسل تصحيحه بيوقف، وإذا انكتب الوصول الناقص هنيك (نفس الوزن) المضاف بيختفي، فما في شي بينحسب مرتين */
+const rkey = r => [r.d || '', r.x || '', r.a || 0, r.k || 0].join('|');
+const bareR = c => (c.r || []).filter(r => !r.hd).map(r => r.o || r);
+function lay(c) {
+  const B = bareR(c); if (!c.re && !c.rx) { c.r = B; return c; } const used = new Set();
+  const keep = (c.rx || []).filter(x => { const i = B.findIndex((r, i) => !used.has(i) && x.k > 0 && Math.abs((r.k || 0) - x.k) <= .5 && Math.abs((r.a || 0) - (x.a || 0)) <= Math.max(.5, x.a ? 0 : 1e9)); if (i < 0) return true; used.add(i); return false; });
+  c.r = B.map(r => { const e = c.re?.[rkey(r)]; return !e ? r : { ...r, ...(e.x ? { a: 0, k: 0, n: 0, off: 1 } : { a: e.a, k: e.k, n: e.n }), ...(e.note ? { note: e.note } : {}), o: r }; }).concat(keep.map(x => ({ ...x, hd: 1 })));
+  return c;
+}
+const layAll = db => { for (const y of db.Y) for (const c of y.c) if (c.re || c.rx) lay(c); return db; };
 // مجموع كذا إذن: الهالك لحاله، والزيادة لحالها، والصافي بيناتهن
 function losses(l) {
   const L = l.map(loss), C = L.filter(x => x.pct !== null), up = C.filter(x => x.z > 0), dn = C.filter(x => x.z < 0), a = add(C, 'a'), z = add(C, 'z');
@@ -217,4 +250,4 @@ function shape(kg, list, use = 0, w = whole(kg)) {
   const ws = list.map((x, i) => i === fill ? l : x.kg || 0);
   return { ws, fill, got, left: l, sum: r2(got + (fill >= 0 ? l : 0)), empty: fill >= 0 ? 0 : empty.length };
 }
-if (typeof module !== 'undefined') module.exports = { r2, iso, ago, sources, twins, openOf, link, booking, unkPart, setYarn, yarnName, yarnOf, hits, exact, account, before, sum, typesOf, plain, total, byTime, partOf, split, whole, spread, dye, permits, carry, shape, ledger, between, loss, losses, isPermit, dyeKg, accKg, off, old, canJoin, joint, joined, joinM, place };
+if (typeof module !== 'undefined') module.exports = { r2, iso, ago, sources, twins, openOf, link, booking, unkPart, setYarn, yarnName, yarnOf, hits, exact, account, before, sum, typesOf, plain, total, byTime, partOf, split, whole, spread, dye, permits, carry, shape, ledger, between, loss, losses, isPermit, dyeKg, accKg, off, old, canJoin, lossWhy, HI, lay, layAll, bareR, rkey, joint, joined, joinM, place };
