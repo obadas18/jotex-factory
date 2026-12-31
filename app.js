@@ -400,9 +400,9 @@ const got = c => c.a || c.k, cst = (p, c) => p.st === 'done' && c.st === 'part' 
 const came = p => p.c.filter(c => cst(p, c) === 'done').length, cameT = p => { const n = p.c.filter(c => c.st !== 'gone').length; return n ? `وصل ${N(came(p))} من ${n === 2 ? 'لونين' : n === 1 ? 'لون واحد' : `${N(n)} ${n < 11 ? 'ألوان' : 'لون'}`}` : 'طلع كله'; };
 const mark = s => `<svg class="mk ${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MK[s]}</svg>`;
 const stT = (p, c) => { const s = cst(p, c); return s === 'done' ? `وصل <b>${N(got(c))}</b>${lastD(c) ? ` · ${near(lastD(c))}` : ''}` : s === 'part' ? `وصل منه ${N(got(c))} · <b>باقي ${N(c.rem)}</b>` : s === 'gone' ? 'طلع بلا صبغ' : `لسا ما وصل · <b>${N(c.need)}</b>`; };
-const rowsC = p => `<span class="cols2">${p.c.map(c => `<span class="${cst(p, c)}">${mark(cst(p, c))}<i class="sw" style="--k:${swatch(c.x.n)}"></i><span class="cn2">${esc(c.x.n || 'بلا اسم')}</span><span class="cs">${stT(p, c)}</span></span>`).join('')}</span>`;
+const rowsC = (p, hit) => `<span class="cols2">${p.c.map(c => `<span class="${cst(p, c)}${hit && hit(c) ? ' hit' : ''}">${mark(cst(p, c))}<i class="sw" style="--k:${swatch(c.x.n)}"></i><span class="cn2">${esc(c.x.n || 'بلا اسم')}</span><span class="cs">${stT(p, c)}</span></span>`).join('')}</span>`;
 const card = (p, _, l) => cardOf(p, l !== undefined && ui.view === 'dye' && p.c.length);
-const cardOf = (p, full) => `<button class="f pm" data-a="perm" data-id="${p.m.id}"><span class="r"><span class="nm${buyOf(p.m) ? ' gd' : ''}">${dn(p)}${p.m.note || p.y?.note || p.c.some(c => c.x.r.some(r => r.note)) ? NI : ''}${hot(p) ? RD : ''}</span><span class="kg">${p.st === 'done' ? `<small>وصل</small> ${N(p.k)}` : `${N(p.rem)}<small>${p.st === 'wait' ? 'كيلو' : 'باقي'}</small>`}</span></span>${full ? `<span class="sb">${frm(p.m)}، ${hdot(dh(p))}${esc(hn(dh(p)))}</span>${rowsC(p)}` : ''}<span class="ft"><span class="keys">${full ? '' : `<span>${frm(p.m)}</span><span>${hdot(dh(p))}${esc(hn(dh(p)))}</span>`}${p.st === 'wait' ? '<span>ناطر تشكيل</span>' : ''}${p.fix ? `<span><b>${KG(p.fix)} بالتصليح</b></span>` : ''}${full ? `<span><b>${cameT(p)}</b></span>` : ''}${p.st === 'done' || hot(p) ? (l => l.pct === null ? '' : `<span class="${LC(l.z).trim()}">${l.z < 0 ? 'زيادة' : 'هالك'}${p.st === 'done' ? '' : ' لهلق'} <b>${lossP(l)}</b></span>`)(loss(p)) : ''}${p.left && p.st !== 'wait' ? `<span style="color:var(--warn);font-weight:700">${KG(p.left)} بلا لون</span>` : ''}</span><span class="last">${p.st === 'done' ? near(p.m.d) : ageT(p.m.d)}</span></span></button>`;
+const cardOf = (p, full, hit, act = 'perm') => `<button class="f pm" data-a="${act}" data-id="${p.m.id}"><span class="r"><span class="nm${buyOf(p.m) ? ' gd' : ''}">${dn(p)}${p.m.note || p.y?.note || p.c.some(c => c.x.r.some(r => r.note)) ? NI : ''}${hot(p) ? RD : ''}</span><span class="kg">${p.st === 'done' ? `<small>وصل</small> ${N(p.k)}` : `${N(p.rem)}<small>${p.st === 'wait' ? 'كيلو' : 'باقي'}</small>`}</span></span>${full ? `<span class="sb">${frm(p.m)}، ${hdot(dh(p))}${esc(hn(dh(p)))}</span>${p.c.length ? rowsC(p, hit) : ''}` : ''}<span class="ft"><span class="keys">${full ? '' : `<span>${frm(p.m)}</span><span>${hdot(dh(p))}${esc(hn(dh(p)))}</span>`}${p.st === 'wait' ? '<span>ناطر تشكيل</span>' : ''}${p.fix ? `<span><b>${KG(p.fix)} بالتصليح</b></span>` : ''}${full ? `<span><b>${cameT(p)}</b></span>` : ''}${p.st === 'done' || hot(p) ? (l => l.pct === null ? '' : `<span class="${LC(l.z).trim()}">${l.z < 0 ? 'زيادة' : 'هالك'}${p.st === 'done' ? '' : ' لهلق'} <b>${lossP(l)}</b></span>`)(loss(p)) : ''}${p.left && p.st !== 'wait' ? `<span style="color:var(--warn);font-weight:700">${KG(p.left)} بلا لون</span>` : ''}</span><span class="last">${p.st === 'done' ? near(p.m.d) : ageT(p.m.d)}</span></span></button>`;
 
 const TAB = { wait: 'ناطر تشكيل', in: 'بالمصبغة', done: 'خلص', loss: 'الهالك' };
 const dyeSet = () => permits(db).filter(p => !ui.dh || dh(p) === ui.dh);
@@ -411,9 +411,18 @@ function dyeList() {
   const l = dyeSet().filter(p => p.st === ui.dt).sort(newest);
   return l.length ? `<div class="list">${l.map(card).join('')}</div>` : `<p class="empty">${ui.dt === 'wait' ? 'كل الأذونات تشكّلت.' : 'ما في أذونات هون.'}</p>`;
 }
+/* البحث فلتر: الإذن اللي فيه اللون بيضل كامل ومفتوح بكل ألوانه، واللي ما فيه بيختفي. اللون المطلوب معلّم.
+   رقم هو كود لون أو رقم إذن بالزبط بيجيب هدول بس، وإلا كل شي فيه اللي انكتب */
+function findP(t) {
+  const q = plain(t || ''), all = permits(db), own = p => [p.m.doc, p.m.fd, p.m.hf, ...(p.P || []).map(x => x.m.doc)].map(x => plain(x || '')), of = c => [c.x.o, ...c.x.r.map(r => r.x)].map(x => plain(x || ''));
+  if (!q) return { l: [], hit: null }; const num = /^\d+$/.test(q), code = c => num && codeOf(c.x.n || '') === q, ex = num && all.some(p => p.c.some(code) || own(p).includes(q));
+  const hit = ex ? c => code(c) || of(c).includes(q) : c => plain(c.x.n || '').includes(q) || of(c).some(x => x.includes(q)), on = p => (ex ? own(p).includes(q) : plain([...own(p), ...(p.P || [p]).map(x => fn(x.m.f)), buyOf(p.m) && 'مشترى ' + buyOf(p.m)].join(' ')).includes(q)) || p.c.some(hit);
+  return { hit, l: all.filter(on).sort((a, b) => (plain(b.m.doc || '').startsWith(q) - plain(a.m.doc || '').startsWith(q)) || newest(a, b)) };
+}
+const foundL = (t, act, n = 1e3) => { const { l, hit } = findP(t); return l.length ? `<p class="sub fc">${perms(l.length)}</p><div class="list k">${l.slice(0, n).map(p => cardOf(p, true, hit, act)).join('')}</div>${l.length > n ? `<p class="sub fc">وكمان ${perms(l.length - n)}. اكبس «تم» لتشوف الكل.</p>` : ''}` : '<p class="empty">ما في إذن فيه هاد.</p>'; };
 function findForm() {
-  const q = plain(form.q || ''), l = q ? permits(db).filter(p => plain([p.m.doc, p.m.fd, ...(p.P || [p]).map(q => fn(q.m.f)), buyOf(p.m) && 'مشترى ' + buyOf(p.m), p.m.hf, ...p.c.flatMap(c => [c.x.n, c.x.o, ...c.x.r.map(r => r.x)])].join(' ')).includes(q)).sort((a, b) => (plain(b.m.doc || '').startsWith(q) - plain(a.m.doc || '').startsWith(q)) || newest(a, b)) : [];
-  return { title: 'دوّر على إذن', nofoot: 1, body: fig('q', 'رقم إذن، وصل مصنع، كود لون، حافظة، أو إذن مصبغة', '', 0, 1) + (q ? l.length ? `<div class="grp" style="margin-top:12px">${l.slice(0, 12).map(p => `<button class="mv" data-a="fperm" data-id="${p.m.id}"><span><b>${dn(p)}، ${frm(p.m)}</b><small>${p.c.map(c => esc(c.x.n)).join('، ') || 'ناطر تشكيل'}</small></span><span class="q">${p.st === 'done' ? '<small>خلص</small>' : N(p.rem)}</span></button>`).join('')}</div>` : '<p class="empty">ما لقيت شي بهالرقم.</p>' : '') };
+  const q = plain(form.q || '');
+  return { title: 'دوّر بلون أو إذن', nofoot: 1, body: fig('q', 'لون أو رقم إذن أو حافظة', '', 0, 1) + (q ? foundL(q, 'fperm', 12) : '') };
 }
 // لون كل مصبغة ثابت بكل الشاشات، والهالك فوق الحد عليه نقطة حمرا
 const hc = id => `var(--h${id ? Math.max(0, db.H.findIndex(h => h.id === id)) % 4 + 1 : 0})`, hdot = id => `<i class="dot" style="--c:${hc(id)}"></i>`, RD = `<i class="rd" role="img" aria-label="هالك فوق ${HI}%"></i>`, hot = p => { const l = loss(p); return l.pct !== null && l.pct > HI; };
@@ -447,6 +456,7 @@ function rawKinds(l, all = l) {
 }
 const CHV = '<svg class="chv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
 function dyeView() {
+  if (ui.fq) return `<div class="w" id="flt"><div class="fq"><button class="fig" data-a="find" aria-label="غيّر البحث"><bdi>${esc(ui.fq)}</bdi></button><button class="btn" data-a="fx">إلغاء البحث</button></div>${foundL(ui.fq, 'perm')}</div>`;
   const all = permits(db), S = dyeSet(), act = S.filter(p => p.st !== 'done'), n = k => S.filter(p => p.st === k).length, one = ui.dh, bal = one ? carry(db, one) : 0;
   const H = db.H.map(h => { const l = all.filter(p => dh(p) === h.id && p.st !== 'done'); return { id: h.id, n: h.n, c: l.length, kg: add(l, 'rem'), b: carry(db, h.id) }; }).filter(x => x.c || x.id === one || (!db.H.find(h => h.id === x.id).del && (x.b || x.id <= 3))), open = all.filter(p => p.st !== 'done');
   const fr = (h, t, b, s) => `<button class="frac" data-a="frac" data-v="${h}"><span>${t}</span><b>${B(b)}</b><small>${s}</small></button>`, acc1 = [['خام دخل المصبغة، بكسوره', add(S.map(p => p.m), 'kg')], ['خام طلع بلا صبغ', -r2(add(S, 'back') + add(S, 'move'))], ['خام وصل مع الجاهز', add(S, 'a')], ['جاهز استلمته', add(S, 'k')], ['جاهز بالتصليح', add(S, 'fix')]].filter(([t, x], i) => x || i === 0 || i === 3);
@@ -454,7 +464,7 @@ function dyeView() {
 <div class="dp" style="--h:${hc(one)}"><div class="hd2"><div><p class="lead">الباقي ${one ? 'عند ' + esc(hn(one)) : 'بكل المصابغ'}</p>${BIG(add(act, 'rem'))}<p class="sub">${perms(act.length)}${n('wait') ? `، منهن ${n('wait') === act.length ? 'كلهن' : N(n('wait'))} ناطر تشكيل` : ''}.</p></div>${side(160, 110, vats(heap(act.flatMap(p => p.c.filter(c => c.st !== 'done').map(c => [c.x.n, c.open])))))}</div>
 ${rawKinds(act, S)}<div class="fracs">${one ? fr(one, 'رصيد الكسور', bal, bal ? 'من الأذونات اللي تشكّلت' : 'ما في رصيد') : H.filter(x => x.b).map(x => fr(x.id, `رصيد الكسور، ${esc(x.n)}`, x.b, '')).join('')}</div>
 ${one ? `<button class="lnk" data-a="ha" aria-expanded="${!!ui.ha}">${ui.ha ? 'خبّي حساب' : 'حساب'} ${esc(hn(one))} من ${dm(DS())}</button>${ui.ha ? `<div class="eq" style="margin-top:0"><dl>${acc1.map(([t, x]) => `<div><dt>${t}</dt><dd><bdi>${num(x)}</bdi></dd></div>`).join('')}</dl></div>` : ''}` : ''}${dyeDates()}</div></div></section>
-<div class="w"><button class="fig" data-a="find" style="margin-top:14px"><em>دوّر برقم إذن أو كود لون</em></button><div class="seg" id="dtabs" style="margin-top:10px">${Object.keys(TAB).map(k => `<button data-a="tb" data-v="${k}" aria-pressed="${ui.dt === k}">${TAB[k]}${k === 'loss' ? S.some(hot) ? ' ' + RD : '' : ` <bdi>${n(k)}</bdi>`}</button>`).join('')}</div><div id="plist">${dyeList()}</div>
+<div class="w"><button class="fig" data-a="find" style="margin-top:14px"><em>دوّر بلون أو رقم إذن</em></button><div class="seg" id="dtabs" style="margin-top:10px">${Object.keys(TAB).map(k => `<button data-a="tb" data-v="${k}" aria-pressed="${ui.dt === k}">${TAB[k]}${k === 'loss' ? S.some(hot) ? ' ' + RD : '' : ` <bdi>${n(k)}</bdi>`}</button>`).join('')}</div><div id="plist">${dyeList()}</div>
 <div class="cov"><h2>كيف بيتسكّر الإذن</h2><p>على مجموع الإذن كله، مو كل لون لحاله. والكسور بتصير برصيد لحالها.</p></div></div>`;
 }
 // كل أذونات صنف خام واحد وتشكيلاتها: الناطر، وبعده اللي بالمصبغة، وبعده اللي خلص
@@ -794,7 +804,8 @@ function show(view, f) { // بيغيّر الشاشة بس، بلا تاريخ
   if (view === 'f' && f !== ui.f) Object.assign(ui, { tab: 'mv', all: false }); if (view === 'f') { ui.f = f; ui.t = ui.ht || 0; }
   if (view === 'p') ui.r = f; if (view === 'k') { ui.k = f; ui.all = false; } ui.view = view;
 }
-function go(view, f) {
+function go(view, f, keep) {
+  if (!keep && ['home', 'yarn', 'dye'].includes(view)) ui.fq = '';
   const p = hashOf(); top_[p] = scrollY; show(view, f); const v = hashOf(); if (v !== p) step('pushState', { v, p }, v); dir = ['home', 'yarn', 'dye'].includes(view) ? 'o' : 'f'; draw(true);
 }
 // بدل الشاشة نفسها، بلا خطوة جديدة
@@ -977,7 +988,7 @@ function paste(t) {
   drawPad(); sheet();
 }
 const clip = () => { const p = pk; navigator.clipboard.readText().then(t => { if (pk === p) paste(t); }, () => { if (pk !== p) return; pk.nt = 'المتصفح مانع اللصق. اسمحله من إعدادات الصفحة'; drawPad(); }); };
-function next() { const l = figs(), n = l[l.findIndex(x => x.k === pk.k) + 1]; if (n) openPad(n.k, n.code); else closeTo(1); }
+function next() { const l = figs(), n = l[l.findIndex(x => x.k === pk.k) + 1]; if (n) openPad(n.k, n.code); else if (form.kind === 'find' && plain(form.q || '') && findP(form.q).l.length) { ui.fq = form.q; closeThen(() => { if (ui.view !== 'dye') return go('dye', 0, 1); draw(true); setTimeout(() => scrollTo(0, 0), 60); /* المتصفح بيرجّع مكان الشاشة بعد ما يتسكّر الشباك */ }); } else closeTo(1); }
 
 const oldX = F => { const o = F.id && F.k === 'S' && db.M.find(m => m.id === F.id); return !!(o && o.x && o.p === F.p && o.t === F.t); };
 /* ---------- الحفظ (بالصفحة المفتوحة بس) ---------- */
@@ -1083,7 +1094,7 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   kclose: b => { const k = db.K.find(k => k.id === +b.dataset.id); openSheet({ kind: 'kclose', id: k.id, d: k.close?.d || ago(0), note: k.close?.note || '' }); },
   rename: () => openSheet({ ...nameNew('t', ui.ht), from: '' }), nedit: b => { toast.hidden = true; const v = b.dataset.v, k = form.k; form = nameNew(k, v === undefined ? 0 : k === 'c' || /^t/.test(v) ? v : +v); sheet(); sh.querySelector('.shb').scrollTop = 0; }, nback: () => { form = { kind: 'names', k: form.k, q: '', ask: null }; sheet(); },
   abc: () => { pk.abc = !pk.abc; drawPad(); if (pk.abc) $('abc').focus(); sheet(); },
-  find: () => { openSheet({ kind: 'find', q: '' }); openPad('q', 1); }, fperm: b => { const id = +b.dataset.id; closeThen(() => go('p', id)); },
+  find: () => { openSheet({ kind: 'find', q: '' }); openPad('q', 1); }, fx: () => { ui.fq = ''; dir = 't'; draw(); }, fperm: b => { const id = +b.dataset.id; if (ui.view === 'dye') ui.fq = form.q; closeThen(() => go('p', id)); },
   undo: () => { if (undo) { const n = db.next; db = JSON.parse(undo); db.next = Math.max(n, db.next); undo = null; draw(); say('رجعت متل ما كانت'); } }
 };
 document.addEventListener('click', e => {
