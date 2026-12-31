@@ -1,5 +1,5 @@
 // بيفتح النسخة الجديدة أول، والمحفوظة إذا ما في نت. الردود من السيرفر ما بتنحفظ
-const P = 'jotex-factory-', C = P + 'v26', FILES = ['./', 'index.html', 'logic.js', 'figures.js', 'outbox.js', 'link.js', 'gate.js', 'sample.js', 'photo.js', 'app.js', 'logo.png', 'font-ar.woff2', 'font-lat.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const P = 'jotex-factory-', C = P + 'v27', FILES = ['./', 'index.html', 'logic.js', 'figures.js', 'outbox.js', 'link.js', 'gate.js', 'sample.js', 'photo.js', 'app.js', 'logo.png', 'font-ar.woff2', 'font-lat.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith(P) && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 // صورة مشاركة من الواتس: بتضل على الموبايل، والصفحة بتفتح عليها بعد القفل. وملفات القارئ كبيرة، فبتنزل مرة وحدة وبتضل مع النسخ الجديدة

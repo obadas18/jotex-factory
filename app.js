@@ -407,22 +407,18 @@ const cardOf = (p, full, hit, act = 'perm') => `<button class="f pm" data-a="${a
 const TAB = { wait: 'ناطر تشكيل', in: 'بالمصبغة', done: 'خلص', loss: 'الهالك' };
 const dyeSet = () => permits(db).filter(p => !ui.dh || dh(p) === ui.dh);
 function dyeList() {
-  if (ui.dt === 'loss') return lossList(dyeSet());
-  const l = dyeSet().filter(p => p.st === ui.dt).sort(newest);
-  return l.length ? `<div class="list">${l.map(card).join('')}</div>` : `<p class="empty">${ui.dt === 'wait' ? 'كل الأذونات تشكّلت.' : 'ما في أذونات هون.'}</p>`;
+  const q = findP(ui.fq), S = q ? dyeSet().filter(q.on) : dyeSet(); if (q && !(ui.dt === 'loss' ? losses(S).n : S.some(p => p.st === ui.dt))) return `<p class="empty">ما في إذن هون فيه <bdi>${esc(ui.fq)}</bdi>.</p>`;
+  if (ui.dt === 'loss') return lossList(S);
+  const l = S.filter(p => p.st === ui.dt).sort(newest);
+  return l.length ? `<div class="list">${l.map(p => cardOf(p, p.c.length, q?.hit)).join('')}</div>` : `<p class="empty">${ui.dt === 'wait' ? 'كل الأذونات تشكّلت.' : 'ما في أذونات هون.'}</p>`;
 }
-/* البحث فلتر: الإذن اللي فيه اللون بيضل كامل ومفتوح بكل ألوانه، واللي ما فيه بيختفي. اللون المطلوب معلّم.
+/* البحث فلتر بمحله: الصفحة وترتيبها متل ما هن، واللي ما فيه اللون بيختفي بس، ضمن المصبغة والخانة المفتوحين. اللون المطلوب معلّم.
    رقم هو كود لون أو رقم إذن بالزبط بيجيب هدول بس، وإلا كل شي فيه اللي انكتب */
 function findP(t) {
   const q = plain(t || ''), all = permits(db), own = p => [p.m.doc, p.m.fd, p.m.hf, ...(p.P || []).map(x => x.m.doc)].map(x => plain(x || '')), of = c => [c.x.o, ...c.x.r.map(r => r.x)].map(x => plain(x || ''));
-  if (!q) return { l: [], hit: null }; const num = /^\d+$/.test(q), code = c => num && codeOf(c.x.n || '') === q, ex = num && all.some(p => p.c.some(code) || own(p).includes(q));
+  if (!q) return null; const num = /^\d+$/.test(q), code = c => num && codeOf(c.x.n || '') === q, ex = num && all.some(p => p.c.some(code) || own(p).includes(q));
   const hit = ex ? c => code(c) || of(c).includes(q) : c => plain(c.x.n || '').includes(q) || of(c).some(x => x.includes(q)), on = p => (ex ? own(p).includes(q) : plain([...own(p), ...(p.P || [p]).map(x => fn(x.m.f)), buyOf(p.m) && 'مشترى ' + buyOf(p.m)].join(' ')).includes(q)) || p.c.some(hit);
-  return { hit, l: all.filter(on).sort((a, b) => (plain(b.m.doc || '').startsWith(q) - plain(a.m.doc || '').startsWith(q)) || newest(a, b)) };
-}
-const foundL = (t, act, n = 1e3) => { const { l, hit } = findP(t); return l.length ? `<p class="sub fc">${perms(l.length)}</p><div class="list k">${l.slice(0, n).map(p => cardOf(p, true, hit, act)).join('')}</div>${l.length > n ? `<p class="sub fc">وكمان ${perms(l.length - n)}. اكبس «تم» لتشوف الكل.</p>` : ''}` : '<p class="empty">ما في إذن فيه هاد.</p>'; };
-function findForm() {
-  const q = plain(form.q || '');
-  return { title: 'دوّر بلون أو إذن', nofoot: 1, body: fig('q', 'لون أو رقم إذن أو حافظة', '', 0, 1) + (q ? foundL(q, 'fperm', 12) : '') };
+  return { hit, on };
 }
 // لون كل مصبغة ثابت بكل الشاشات، والهالك فوق الحد عليه نقطة حمرا
 const hc = id => `var(--h${id ? Math.max(0, db.H.findIndex(h => h.id === id)) % 4 + 1 : 0})`, hdot = id => `<i class="dot" style="--c:${hc(id)}"></i>`, RD = `<i class="rd" role="img" aria-label="هالك فوق ${HI}%"></i>`, hot = p => { const l = loss(p); return l.pct !== null && l.pct > HI; };
@@ -456,15 +452,14 @@ function rawKinds(l, all = l) {
 }
 const CHV = '<svg class="chv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
 function dyeView() {
-  if (ui.fq) return `<div class="w" id="flt"><div class="fq"><button class="fig" data-a="find" aria-label="غيّر البحث"><bdi>${esc(ui.fq)}</bdi></button><button class="btn" data-a="fx">إلغاء البحث</button></div>${foundL(ui.fq, 'perm')}</div>`;
-  const all = permits(db), S = dyeSet(), act = S.filter(p => p.st !== 'done'), n = k => S.filter(p => p.st === k).length, one = ui.dh, bal = one ? carry(db, one) : 0;
+  const all = permits(db), S = dyeSet(), act = S.filter(p => p.st !== 'done'), n = k => S.filter(p => p.st === k).length, one = ui.dh, bal = one ? carry(db, one) : 0, q = findP(ui.fq), n1 = k => q ? S.filter(p => p.st === k && q.on(p)).length : n(k);
   const H = db.H.map(h => { const l = all.filter(p => dh(p) === h.id && p.st !== 'done'); return { id: h.id, n: h.n, c: l.length, kg: add(l, 'rem'), b: carry(db, h.id) }; }).filter(x => x.c || x.id === one || (!db.H.find(h => h.id === x.id).del && (x.b || x.id <= 3))), open = all.filter(p => p.st !== 'done');
   const fr = (h, t, b, s) => `<button class="frac" data-a="frac" data-v="${h}"><span>${t}</span><b>${B(b)}</b><small>${s}</small></button>`, acc1 = [['خام دخل المصبغة، بكسوره', add(S.map(p => p.m), 'kg')], ['خام طلع بلا صبغ', -r2(add(S, 'back') + add(S, 'move'))], ['خام وصل مع الجاهز', add(S, 'a')], ['جاهز استلمته', add(S, 'k')], ['جاهز بالتصليح', add(S, 'fix')]].filter(([t, x], i) => x || i === 0 || i === 3);
   return `<section class="hero"><div class="w"><div class="dhs" role="group" aria-label="المصبغة">${[{ id: 0, n: 'كل المصابغ', c: open.length, kg: add(open, 'rem') }, ...H].map(x => `<button data-a="hd" data-v="${x.id}" aria-pressed="${one === x.id}" style="--h:${hc(x.id)}"><b>${esc(x.n)}</b><strong>${N(x.kg)}</strong><small>${x.c ? perms(x.c) : 'ما في شي'}</small></button>`).join('')}</div>
 <div class="dp" style="--h:${hc(one)}"><div class="hd2"><div><p class="lead">الباقي ${one ? 'عند ' + esc(hn(one)) : 'بكل المصابغ'}</p>${BIG(add(act, 'rem'))}<p class="sub">${perms(act.length)}${n('wait') ? `، منهن ${n('wait') === act.length ? 'كلهن' : N(n('wait'))} ناطر تشكيل` : ''}.</p></div>${side(160, 110, vats(heap(act.flatMap(p => p.c.filter(c => c.st !== 'done').map(c => [c.x.n, c.open])))))}</div>
 ${rawKinds(act, S)}<div class="fracs">${one ? fr(one, 'رصيد الكسور', bal, bal ? 'من الأذونات اللي تشكّلت' : 'ما في رصيد') : H.filter(x => x.b).map(x => fr(x.id, `رصيد الكسور، ${esc(x.n)}`, x.b, '')).join('')}</div>
 ${one ? `<button class="lnk" data-a="ha" aria-expanded="${!!ui.ha}">${ui.ha ? 'خبّي حساب' : 'حساب'} ${esc(hn(one))} من ${dm(DS())}</button>${ui.ha ? `<div class="eq" style="margin-top:0"><dl>${acc1.map(([t, x]) => `<div><dt>${t}</dt><dd><bdi>${num(x)}</bdi></dd></div>`).join('')}</dl></div>` : ''}` : ''}${dyeDates()}</div></div></section>
-<div class="w"><button class="fig" data-a="find" style="margin-top:14px"><em>دوّر بلون أو رقم إذن</em></button><div class="seg" id="dtabs" style="margin-top:10px">${Object.keys(TAB).map(k => `<button data-a="tb" data-v="${k}" aria-pressed="${ui.dt === k}">${TAB[k]}${k === 'loss' ? S.some(hot) ? ' ' + RD : '' : ` <bdi>${n(k)}</bdi>`}</button>`).join('')}</div><div id="plist">${dyeList()}</div>
+<div class="w"><div class="fq" id="fbox"><button class="fig" data-a="find">${q ? `<bdi>${esc(ui.fq)}</bdi>` : '<em>دوّر بلون أو رقم إذن</em>'}</button>${q ? '<button class="btn" data-a="fx">إلغاء البحث</button>' : ''}</div><div class="seg" id="dtabs" style="margin-top:10px">${Object.keys(TAB).map(k => `<button data-a="tb" data-v="${k}" aria-pressed="${ui.dt === k}">${TAB[k]}${k === 'loss' ? S.some(hot) ? ' ' + RD : '' : ` <bdi>${n1(k)}</bdi>`}</button>`).join('')}</div><div id="plist"${q ? ' class="on"' : ''}>${dyeList()}</div>
 <div class="cov"><h2>كيف بيتسكّر الإذن</h2><p>على مجموع الإذن كله، مو كل لون لحاله. والكسور بتصير برصيد لحالها.</p></div></div>`;
 }
 // كل أذونات صنف خام واحد وتشكيلاتها: الناطر، وبعده اللي بالمصبغة، وبعده اللي خلص
@@ -804,8 +799,8 @@ function show(view, f) { // بيغيّر الشاشة بس، بلا تاريخ
   if (view === 'f' && f !== ui.f) Object.assign(ui, { tab: 'mv', all: false }); if (view === 'f') { ui.f = f; ui.t = ui.ht || 0; }
   if (view === 'p') ui.r = f; if (view === 'k') { ui.k = f; ui.all = false; } ui.view = view;
 }
-function go(view, f, keep) {
-  if (!keep && ['home', 'yarn', 'dye'].includes(view)) ui.fq = '';
+function go(view, f) {
+  if (['home', 'yarn', 'dye'].includes(view)) ui.fq = '';
   const p = hashOf(); top_[p] = scrollY; show(view, f); const v = hashOf(); if (v !== p) step('pushState', { v, p }, v); dir = ['home', 'yarn', 'dye'].includes(view) ? 'o' : 'f'; draw(true);
 }
 // بدل الشاشة نفسها، بلا خطوة جديدة
@@ -848,9 +843,9 @@ const NEW = { dh: 'اسم المصبغة', c: 'اسم اللون', f: 'اسم ا
 const wChipsR = ok => db.W.filter(w => !w.d && ok(w) && (!w.del || form.w === w.id)).map(w => `<button class="chip" data-a="wk" data-v="${w.id}" aria-pressed="${form.w === w.id}">${w.t ? `<i class="dot" style="--c:${col(w.t)}"></i>` : ''}${esc(w.n)}</button>`).join('');
 const chips = (key, list, add) => `<div class="chips">${list.filter(x => !x.del || form[key] === x.id || (key === 't' && form.multi && form.ts.includes(x.id))).map(x => `<button class="chip" data-a="pick" data-k="${key}" data-v="${x.id}" aria-pressed="${key === 't' && form.multi ? form.ts.includes(x.id) : form[key] === x.id && !(key === 't' && form.w)}">${key === 't' ? `<i class="dot" style="--c:${col(x.id)}"></i>` : ''}${esc(key === 't' && form.k === 'R' ? rn(x.id) : x.n)}</button>`).join('')}${key === 't' && form.k === 'R' && !form.multi ? wChipsR(w => w.t > 0) : ''}<button class="chip" data-a="addnew" data-k="${key}" style="color:var(--ac)">${add}</button></div>${form.add === key ? `<div class="newrow"><input class="tx" id="newname" placeholder="${NEW[key]}" aria-label="${NEW[key]}" maxlength="40" autocomplete="off" value="${esc(form.nn || '')}">${key === 't' ? '' : '<button class="btn p" data-a="savenew">ضيف</button>'}</div>${key === 't' ? `<div class="newrow">${fig('nc', 'النمرة', 'النمرة', 0, 5, 0, 1)}<button class="btn p" data-a="savenew">ضيف</button></div>` : ''}<div id="found">${found()}</div>${form.nh ? `<p class="hint">${form.nh}</p>` : ''}` : ''}`;
 
-const formOf = () => ({ settle: settleForm, move: moveForm, book: bookForm, kclose: closeForm, arr: arrForm, frc: frcForm, name: nameForm, xy: yForm, dy: dForm, rare: rareForm, names: namesForm, pickt: picktForm, open: openForm, shape: shapeForm, frac: fracForm, find: findForm, jn: jnForm, jv: jvForm, team: teamForm, cfg: cfgForm, phones: () => LN.phonesForm(form), xl: () => LN.xlForm(db), ph: () => SLIP.form(form) })[form.kind]();
+const formOf = () => ({ settle: settleForm, move: moveForm, book: bookForm, kclose: closeForm, arr: arrForm, frc: frcForm, name: nameForm, xy: yForm, dy: dForm, rare: rareForm, names: namesForm, pickt: picktForm, open: openForm, shape: shapeForm, frac: fracForm, jn: jnForm, jv: jvForm, team: teamForm, cfg: cfgForm, phones: () => LN.phonesForm(form), xl: () => LN.xlForm(db), ph: () => SLIP.form(form) })[form.kind]();
 function sheet() {
-  if (!form) return;
+  if (!form) return; if (form.kind === 'find') { if (pk && ui.fq !== form.q && (form.q || form.on)) { form.on = 1; ui.fq = form.q; draw(); } return; }
   const y = sh.querySelector('.shb')?.scrollTop || 0, S = formOf();
   sh.innerHTML = `<div class="sht"><h2 id="sht">${S.title}</h2><button class="x" data-a="close" aria-label="سكّر">${X}</button></div><div class="shb"${pk ? ` style="padding-bottom:${pad.offsetHeight + 10}px"` : ''}>${S.body}</div>${pk || S.nofoot ? '' : `<div class="shf">${form.id && S.del !== '' ? `<button class="btn d" data-a="del">${S.del || 'حذف'}</button>` : ''}<button class="btn p" data-a="save" ${S.ok ? '' : 'disabled'}>${S.save}</button>${S.more ? `<button class="btn" data-a="save" data-v="more" ${S.ok ? '' : 'disabled'}>${S.more}</button>` : ''}</div>`}`;
   gate(sh); window.SLIP?.put(); sh.querySelector('.shb').scrollTop = y;
@@ -957,14 +952,14 @@ function openForm() {
 
 /* ---------- لوحة الأرقام ---------- */
 function openPad(k, code) {
-  const was = pk; if (!was) layer(() => { pk = null; pad.hidden = true; if (form?.kind === 'cfg') setLim(); sheet(); });
+  const was = pk; if (!was) layer(() => { pk = null; pad.hidden = true; if (form?.kind === 'find') { form = null; veil.hidden = true; veil.className = ''; return; } if (form?.kind === 'cfg') setLim(); sheet(); });
   pk = { k, code }; toast.hidden = true; pad.hidden = false; drawPad(); sheet();
   const b = sh.querySelector(`[data-a=fig][data-k="${k}"]`), box = sh.querySelector('.shb');
   if (b) { const r = b.getBoundingClientRect(), lim = innerHeight - pad.offsetHeight; if (r.bottom > lim - 12) box.scrollTop += r.bottom - lim + 16; else if (r.top < box.getBoundingClientRect().top + 24) box.scrollTop -= box.getBoundingClientRect().top + 30 - r.top; }
 }
 const figs = () => [...sh.querySelectorAll('[data-a=fig]:not([data-skip])')].map(b => ({ k: b.dataset.k, code: +b.dataset.code || 0 }));
 function drawPad() {
-  const s = form[pk.k] || '', c = pk.code, w = isW(c), l = figs(), at = l.findIndex(x => x.k === pk.k), last = at < 0 || at >= l.length - 1, lb = $('l_' + pk.k)?.textContent || '';
+  const s = form[pk.k] || '', c = pk.code, w = isW(c), l = figs(), at = l.findIndex(x => x.k === pk.k), last = at < 0 || at >= l.length - 1, lb = $('l_' + pk.k)?.textContent || (form.kind === 'find' ? 'لون أو رقم إذن أو حافظة' : '');
   const NM = { del: 'امسح', '+': 'زائد', '-': 'ناقص', '*': 'ضرب', '/': w ? 'تقسيم' : 'خط مايل', clr: 'امسح الكل' }, B = (x, c = '', t = x) => `<button class="${c}" data-a="key" data-v="${x}" aria-label="${NM[x] || t}">${t}</button>`, no = '<span></span>';
   const del = B('del', 'o', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>'), go = `<button class="go" data-a="next">${last ? 'تم' : 'التالي'}</button>`, d = a => a.map(x => B(x)).join('');
   const head = `<div class="ph"><b>${lb}</b>${!pk.abc && window.SLIP?.pasteOn() ? '<button class="pst" data-a="paste">لصق</button>' : ''}<button class="x" data-a="padx" aria-label="سكّر لوحة الأرقام">${X}</button></div>`;
@@ -988,7 +983,8 @@ function paste(t) {
   drawPad(); sheet();
 }
 const clip = () => { const p = pk; navigator.clipboard.readText().then(t => { if (pk === p) paste(t); }, () => { if (pk !== p) return; pk.nt = 'المتصفح مانع اللصق. اسمحله من إعدادات الصفحة'; drawPad(); }); };
-function next() { const l = figs(), n = l[l.findIndex(x => x.k === pk.k) + 1]; if (n) openPad(n.k, n.code); else if (form.kind === 'find' && plain(form.q || '') && findP(form.q).l.length) { ui.fq = form.q; closeThen(() => { if (ui.view !== 'dye') return go('dye', 0, 1); draw(true); setTimeout(() => scrollTo(0, 0), 60); /* المتصفح بيرجّع مكان الشاشة بعد ما يتسكّر الشباك */ }); } else closeTo(1); }
+const shutPad = () => closeTo(form?.kind === 'find' ? 0 : 1); // لوحة البحث لحالها، والباقي فوق شباك
+function next() { const l = figs(), n = l[l.findIndex(x => x.k === pk.k) + 1]; if (n) openPad(n.k, n.code); else shutPad(); }
 
 const oldX = F => { const o = F.id && F.k === 'S' && db.M.find(m => m.id === F.id); return !!(o && o.x && o.p === F.p && o.t === F.t); };
 /* ---------- الحفظ (بالصفحة المفتوحة بس) ---------- */
@@ -1083,7 +1079,7 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   pick: b => { const k = b.dataset.k; if (k === 't' && form.multi) { const t = +b.dataset.v; form.ts = form.ts.includes(t) ? form.ts.filter(x => x !== t) : form.ts.concat(t); delete form['p' + t]; form.add = ''; return sheet(); } form[k] = k === 'p' && form.p === +b.dataset.v ? 0 : +b.dataset.v; form.add = ''; (form.h ||= {})[k] = 1; if (k === 't') { delete form.tno; delete form.w; } remember(k, form[k]); sheet(); }, wk: b => { const w = db.W.find(w => w.id === +b.dataset.v); form.w = form.w === w.id && !w.t ? 0 : w.id; if (w.t) form.t = w.t; (form.h ||= {}).t = 1; sheet(); }, tno: b => { form.tno = b.dataset.v; sheet(); },
   addnew: b => { form.add = form.add === b.dataset.k ? '' : b.dataset.k; form.nn = ''; form.nc = ''; sheet(); if (!['c', 't'].includes(form.add)) $('newname')?.focus(); }, savenew: saveNew,
   dt: b => { form.d = b.dataset.v; sheet(); }, mode: b => { form.mode = b.dataset.v; sheet(); }, waste: b => { form.waste = +b.dataset.v; sheet(); }, st: b => { form.t = +b.dataset.v; sheet(); },
-  fig: b => openPad(b.dataset.k, +b.dataset.code || 0), key: b => key(b.dataset.v), paste: clip, ph: b => SLIP.act(b.dataset.v), phsw: b => { SLIP.flip(b.dataset.v); sheet(); }, next, padx: () => closeTo(1), save,
+  fig: b => openPad(b.dataset.k, +b.dataset.code || 0), key: b => key(b.dataset.v), paste: clip, ph: b => SLIP.act(b.dataset.v), phsw: b => { SLIP.flip(b.dataset.v); sheet(); }, next, padx: shutPad, save,
   del: () => { if (form.kind === 'arr') return saveArr(1); const old = snap(), id = form.id, kd = form.kind; if (kd === 'kclose') delete db.K.find(k => k.id === id).close; else if (kd === 'book') db.K = db.K.filter(k => k.id !== id); else if (kd === 'shape') { const G = joint(db, form.r), l = G ? G.l.map(m => m.id) : [form.r]; db.Y = db.Y.filter(y => !l.includes(y.r)); if (G) { delete G.j.s; delete G.j.rest; } } else if (kd === 'name') return act.nask({ dataset: { v: form.id, k: form.k } }); else kill(id); link(db); closeThen(() => { if (ui.view === 'p' && !db.M.some(m => m.id === ui.r && isPermit(m))) swap('dye'); else draw(); }); say(kd === 'shape' ? 'انحذف التشكيل، والإذن صار ناطر' : kd === 'kclose' ? 'رجع التثبيت مفتوح' : kd === 'book' ? 'انحذف التثبيت، والوصولات ضلّت' : 'انحذفت', old); },
   pickt: b => openSheet({ kind: 'pickt', id: +b.dataset.id, t: (m => unkPart(db, m) === null ? m.g : 0)(db.M.find(m => m.id === +b.dataset.id)), every: 0 }), every: b => { form.every = +b.dataset.v; sheet(); }, raw: () => { const f = ui.f; go('raw'); ($('g' + f) || $('q' + f))?.scrollIntoView(); },
   lk: b => { const k = +b.dataset.v; ui.lk = ui.lk === k ? -1 : k; draw(); const e = v.querySelector(`[data-a=lk][data-v="${k}"]`); e?.focus({ preventScroll: true }); if (ui.lk === k) e?.nextElementSibling?.classList.add('new'); },
@@ -1094,12 +1090,12 @@ perm: b => { tap = b.getBoundingClientRect(); go('p', +b.dataset.id); }, tb: b =
   kclose: b => { const k = db.K.find(k => k.id === +b.dataset.id); openSheet({ kind: 'kclose', id: k.id, d: k.close?.d || ago(0), note: k.close?.note || '' }); },
   rename: () => openSheet({ ...nameNew('t', ui.ht), from: '' }), nedit: b => { toast.hidden = true; const v = b.dataset.v, k = form.k; form = nameNew(k, v === undefined ? 0 : k === 'c' || /^t/.test(v) ? v : +v); sheet(); sh.querySelector('.shb').scrollTop = 0; }, nback: () => { form = { kind: 'names', k: form.k, q: '', ask: null }; sheet(); },
   abc: () => { pk.abc = !pk.abc; drawPad(); if (pk.abc) $('abc').focus(); sheet(); },
-  find: () => { openSheet({ kind: 'find', q: '' }); openPad('q', 1); }, fx: () => { ui.fq = ''; dir = 't'; draw(); }, fperm: b => { const id = +b.dataset.id; if (ui.view === 'dye') ui.fq = form.q; closeThen(() => go('p', id)); },
+  find: () => { scrollBy(0, $('fbox').getBoundingClientRect().top - 10); form = { kind: 'find', q: '' }; veil.className = 'cl'; veil.hidden = false; openPad('q', 1); }, fx: () => { ui.fq = ''; dir = 't'; draw(); }, 
   undo: () => { if (undo) { const n = db.next; db = JSON.parse(undo); db.next = Math.max(n, db.next); undo = null; draw(); say('رجعت متل ما كانت'); } }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
-  if (pk && !pad.contains(e.target) && !e.target.closest('.php') && !(b && (b.dataset.a === 'fig' || (form?.kind === 'shape' && ['pickc', 'savenew'].includes(b.dataset.a))))) { closeTo(1); if (!b || b.dataset.a === 'close') return; }
+  if (pk && !pad.contains(e.target) && !e.target.closest('.php') && !(b && (b.dataset.a === 'fig' || (form?.kind === 'shape' && ['pickc', 'savenew'].includes(b.dataset.a))))) { shutPad(); if (!b || b.dataset.a === 'close') return; }
   if (b && !b.disabled && !deny(b)) act[b.dataset.a](b);
 });
 document.addEventListener('input', e => { if (!form) return; if (e.target.id === 'abc') { form[pk.k] = e.target.value.trim(); sheet(); return; } if (e.target.dataset.x) { form[e.target.dataset.x] = e.target.value; for (const b of sh.querySelectorAll('[data-a=save]')) b.disabled = !formOf().ok; } if (e.target.dataset.u) form.u[+e.target.dataset.u].n = e.target.value; if (e.target.id === 'fnote') form.note = e.target.value; if (e.target.id === 'fname') form.nm = e.target.value; if (e.target.id === 'newname') { form.nn = e.target.value; $('found').innerHTML = found(); } });
