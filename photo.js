@@ -12,7 +12,7 @@ window.SLIP = (() => {
   /* ---------- مين المصنع: بصمة أول كلمة من اسمه، والأسماء بتجي من البيانات ---------- */
   const nm = s => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
   const hs = s => { let h = 2166136261; for (const x of new TextEncoder().encode(nm(s))) h = Math.imul(h ^ x, 16777619) >>> 0; return h; }, h1 = x => hs(nm(x.x?.n || x.n).split(' ')[0]);
-  const WHO = { a: 2727322694, b: 1082150407, c: 413564374, d: 820029322, e: 1271936312, f: 3014141289, g: 231110802, x: 1306680080, y: 149410181 };
+  const WHO = { a: 2727322694, b: 1082150407, c: 413564374, d: 820029322, e: 1271936312, f: 3014141289, g: 231110802, x: 1306680080, y: 149410181, z: 2166429790 };
   const idOf = (l, k) => { const r = k ? l.filter(x => !x.del && h1(x) === WHO[k]) : []; return r.length === 1 ? r[0].id : 0; };
 
   /* ---------- الصورة ---------- */
@@ -26,15 +26,15 @@ window.SLIP = (() => {
     stop(); if (P?.url) URL.revokeObjectURL(P.url); P = { url: x.u, w: x.i.naturalWidth, h: x.i.naturalHeight, s: 0, x: 0, y: 0, k: 'all', keep: {}, hide: false, out: null, st: 'read' }; last = false; box = null;
     if (!keep) store(c => c.put('photo', new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg', 'x-at': String(Date.now()) } }))).catch(() => {});
     const G = A.form; if (G?.kind === 'move' && !G.id && (G.kg || G.doc || G.n || G.note)) { G.ph = 1; A.sheet(); return read(x.i); }
-    A.form && ['ph', 'move'].includes(A.form.kind) && !A.form.id ? (A.form = { kind: 'ph' }, A.sheet()) : A.openSheet({ kind: 'ph' }); read(x.i);
+    A.form && ['ph', 'move', 'shape'].includes(A.form.kind) && !A.form.id ? (A.form = { kind: 'ph' }, A.sheet()) : A.openSheet({ kind: 'ph' }); read(x.i);
   }
   function read(im) {
-    const p = P, end = async r => { if (P !== p) return; stop(); const o = r?.out; if (o) { if (o.rot) await turn(p, im, o.rot); if (P !== p) return; p.out = o; p.st = ['yarn', 'raw'].includes(o.kind) ? 'ok' : o.kind || 'none'; } else p.st = 'none'; done(); };
+    const p = P, end = async r => { if (P !== p) return; stop(); const o = r?.out; if (o) { if (o.rot) await turn(p, im, o.rot); if (P !== p) return; p.out = o; p.st = ['yarn', 'raw', 'split'].includes(o.kind) ? 'ok' : o.kind || 'none'; } else p.st = 'none'; done(); };
     try {
       const k = Math.min(1, 2600 / Math.max(p.w, p.h)), c = document.createElement('canvas'); c.width = Math.round(p.w * k); c.height = Math.round(p.h * k);
-      const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), w = new Worker('read/1/work.js'); job = { w };
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), w = new Worker('read/2/work.js'); job = { w };
       job.t = setTimeout(end, 12e4); w.onmessage = e => end(e.data); w.onerror = () => end();
-      w.postMessage({ data: d.data, width: d.width, height: d.height, last: lastNos(), yarns: A.db.T.filter(t => !t.u && !t.del).map(t => ({ id: t.id, no: t.x?.no || t.no || '', fur: /فرو|وشين/.test(t.x?.n || t.n) ? 1 : 0 })) }, [d.data.buffer]);
+      w.postMessage({ data: d.data, width: d.width, height: d.height, last: lastNos(), colors: words(), yarns: A.db.T.filter(t => !t.u && !t.del).map(t => ({ id: t.id, no: t.x?.no || t.no || '', fur: /فرو|وشين/.test(t.x?.n || t.n) ? 1 : 0 })) }, [d.data.buffer]);
     } catch (e) { end(); }
   }
   // الورقة المصوّرة عالجنب بتنعدل
@@ -53,10 +53,50 @@ window.SLIP = (() => {
     put('doc', o.no && String(o.no).replace(/^0+(?=\d)/, ''), o.noSure); if (S) { put('kg', o.kg, o.kgSure); put('n', o.n, o.nSure); }
     if (o.d && /^\d{4}-\d\d-\d\d$/.test(o.d) && o.d <= A.ago(0) && o.d >= A.ago(60)) { if (!F.rd) { F.d = o.d; F.rd = o.dSure ? 1 : 2; } }
   }
-  function start(k) { const F = A.newMove(k); F.f = 0; F.h = {}; if (k === 'R') F.p = 0; fill(F); A.form = F; A.sheet(); A.sh.querySelector('.shb').scrollTop = 0; }
+  function start(k) { if (k === 'split') return split(); const F = A.newMove(k); F.f = 0; F.h = {}; if (k === 'R') F.p = 0; fill(F); A.form = F; A.sheet(); A.sh.querySelector('.shb').scrollTop = 0; }
   function done() {
-    const F = A.form; if (!F) return; if (F.kind === 'ph' && P.st === 'ok') return start(P.out.kind === 'yarn' ? 'S' : 'R');
+    const F = A.form; if (!F) return; if (F.kind === 'ph' && P.st === 'ok') return start(KO());
     if (F.kind === 'move' && F.ph && !A.pad()) { fill(F); A.sheet(); } else if (F.kind === 'move' && F.ph) { fill(F); A.sheet(); A.drawPad(); } else if (F.kind === 'ph') A.sheet();
+  }
+
+  const KO = () => ({ yarn: 'S', split: 'split' })[P.out.kind] || 'R';
+
+  /* ---------- تشكيلة المصبغة: جدول، كل لون بسطر ---------- */
+  const TB = ['many', 'was', 'which', 'noperm'];
+  const flat = s => String(s || '').replace(/\s+/g, ' ').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'), FUR = /فرو|وشين/, code = n => (n.match(/(\d+)\s*$/) || [])[1] || '';
+  const names = () => { const m = new Map(); for (const n of [...A.sheetC(), ...A.db.C]) { const k = flat(n); if (!m.has(k)) m.set(k, A.db.C.find(x => flat(x) === k) || n); } return [...m.values()].filter(n => !A.db.CX.includes(n)); };
+  const base = n => { const q = new Set(['فرو', 'وشين', 'كلوز', 'كش', 'عينه', 'جديد', 'خيط', ...A.db.T.flatMap(t => flat(t.n).split(' '))]); return flat(n).replace(/\d+\s*$/, '').split(' ').filter(w => w && !q.has(w)).join(' '); }, words = () => [...new Set(names().map(base).filter(w => w.length > 2))];
+  // الفرو: وجهين = وشين، ووجه واحد = بلا وشين، ورقم الكارتلة رقم المصبغة مو كوده. غير الفرو: الكود من الكارتلة
+  function colour(r, m) {
+    const w = flat(r.col), is = n => base(n) === w || base(n).split(' ')[0] === w, L = names().filter(is), fur = r.mat ? FUR.test(flat(r.mat)) : FUR.test(A.db.T.find(t => t.id === m.t)?.n || ''), cl = r.code ? L.filter(n => code(n) === r.code) : [], c = cl.find(n => r.mat && flat(n).includes(flat(r.mat))) || cl[0], sure = !r.q.includes('col');
+    if (c && FUR.test(c) === fur) return { n: c, q: !sure || r.q.includes('code') };
+    if (fur) { const l = L.filter(n => /فرو/.test(n) && code(n)), o = l.filter(n => /وشين/.test(n) === (r.two === 2)); return r.two && o.length === 1 && sure ? { n: o[0], q: 1 } : { n: r.col || 'لون', nc: l }; }
+    if (r.code && r.col) return { n: `${r.col} ${r.code}`, q: 1 };
+    const D = L.filter(n => !FUR.test(n) && code(n)), used = D.filter(n => A.db.Y.some(y => y.dh === m.dh && y.c.some(x => flat(x.n) === flat(n)))); return used.length === 1 && sure ? { n: used[0], q: 1 } : { n: r.col || 'لون', nc: (used.length ? used : D).slice(0, 8) };
+  }
+  const kgOf = p => p.m.dw || p.m.kg, close = (p, raw) => raw && Math.abs(kgOf(p) - raw) <= raw * .02, tabMsg = F => { A.form = { kind: 'ph', ...F }; A.sheet(); };
+  function split(i, r) {
+    const T = P.out.perms, D = idOf(A.db.H, 'z'), at = p => !A.dh(p) || !D || A.dh(p) === D, left = T.map((t, i) => i).filter(i => !P.did?.includes(i)); if (i === undefined) { if (left.length !== 1) return tabMsg({ m: 'many' }); i = left[0]; } P.at = i; const t = T[i];
+    let l = r ? A.waits().filter(p => p.m.id === r) : t.no ? A.waits(t.no).filter(at) : []; if (l.length > 1) { const n = l.filter(p => close(p, t.raw)); if (n.length) l = n; const w = l.filter(p => p.st === 'wait'); if (w.length) l = w; }
+    if (l.length > 1) return tabMsg({ m: 'which', l: l.map(p => p.m.id) }); if (!l.length) return tabMsg({ m: 'noperm', l: A.waits().filter(p => p.st === 'wait' && at(p) && close(p, t.raw)).map(p => p.m.id) });
+    const p = l[0]; if (p.st !== 'wait') return tabMsg({ m: 'was', r: p.m.id });
+    const F = A.shapeOf(p.m.id), ms = A.msg(p.m.id), q = F.q = {}; if (!F.dh && D) F.dh = D; F.ph = 1; F.qc = {}; F.t0 = i;
+    for (const x of t.rows) { const u = ++F.u, c = colour(x, { ...p.m, dh: F.dh }); F.cs.push({ u, id: 0, n: c.n, r: [], ...(c.nc ? { nc: c.nc } : {}) }); F['k' + u] = +x.kg ? String(Math.floor(+x.kg)) : ''; F['m' + u] = ms; F['o' + u] = x.job || ''; if (c.q) F.qc[u] = c.n; for (const [a, b] of [['kg', 'k'], ['job', 'o']]) if (x.q.includes(a) && F[b + u]) q[b + u] = F[b + u]; }
+    P.k = 'kg'; A.form = F; A.sheet(); const sb = A.sh.querySelector('.shb'), c1 = sb.querySelector('.cc'); if (c1) sb.scrollTop += c1.getBoundingClientRect().top - sb.getBoundingClientRect().top - 4; // الألوان قدامه على طول
+  }
+  // بعد حفظ إذن: إذا بالجدول إذن تاني بتضل الصورة إله
+  function shaped(F) { if (P?.out?.kind !== 'split') return; (P.did ||= []).push(F.t0); if (P.did.length >= P.out.perms.length) drop(); }
+  function saySplit(F) {
+    const t = P.out.perms[F.t0], S = t.rows.reduce((s, r) => s + (+r.kg || 0), 0), p = A.waits().find(p => p.m.id === F.r), kg = p && kgOf(p), un = t.rows.some(r => !r.kg);
+    return ['راجعه مع الصورة قبل ما تحفظ.', F.cs.some(x => x.nc) && 'في لون بدك تختاره.', un && 'في سطر وزنه ما انقرا.', !un && t.raw && Math.abs(S - t.raw) >= 1 && `<b class="phw">مجموع الألوان بالجدول ${A.N(S)}، ووزن الخام فيه ${A.N(t.raw)}.</b>`, t.raw && kg && Math.abs(kg - t.raw) >= 1 && `الجدول كاتب الخام ${A.N(t.raw)}، وعندك ${A.N(kg)}.`, P.out.perms.length > 1 && `بالجدول ${P.out.perms.length} أذونات، وهاد ${A.esc(t.no)}.`].filter(Boolean).join(' ');
+  }
+  const PB = r => { const p = A.waits().find(p => p.m.id === r); return `<button class="mv" data-a="ph" data-v="p${r}"><span><b>${A.dn(p)}</b><small>${A.frm(p.m)} · ${A.near(p.m.d)}</small></span><span class="q">${A.N(kgOf(p))}<small>كيلو</small></span></button>`; };
+  function tabForm(F) {
+    const t = P.out.perms[P.at || 0], e = A.esc, W = (a, b, c = '') => ({ title: 'تشكيلة المصبغة', nofoot: 1, body: `<p class="lead" style="margin-top:8px" role="status">${a}</p><p class="sub">${b}</p>${c}` }), L = l => l.length ? `<div class="grp" style="margin-top:10px">${l.map(PB).join('')}</div>` : '';
+    if (F.m === 'many') return W(`بالجدول ${P.out.perms.length} أذونات.`, 'كل إذن بينفتح ويتحفظ لحاله. اختار واحد:', `<div class="two" style="margin-top:12px">${P.out.perms.map((x, i) => `<button class="chip" data-a="ph" data-v="t${i}"${P.did?.includes(i) ? ' disabled' : ''}>إذن ${e(x.no || 'بلا رقم')}${P.did?.includes(i) ? '، انحفظ' : ''}</button>`).join('')}</div>`);
+    if (F.m === 'was') return W(`إذن <bdi>${e(t.no)}</bdi> متشكّل من قبل.`, 'ما غيّرت عليه شي. إذا بدك تعدّله، افتحه.', `<button class="btn p" style="width:100%;margin-top:12px" data-a="ph" data-v="o${F.r}">افتح الإذن</button>`);
+    if (F.m === 'which') return W(`في أكتر من إذن رقمه <bdi>${e(t.no)}</bdi>.`, 'أي واحد؟', L(F.l));
+    return W(t.no ? `إذن <bdi>${e(t.no)}</bdi> مو موجود بالتطبيق عند هالمصبغة.` : 'رقم الإذن ما انقرا.', F.l.length ? 'إذا الرقم انقرا غلط، هدول وزنهن قريب:' : 'سجّله خام خارج أول، وبعدها رجّع الصورة من «آخر صورة».', L(F.l));
   }
 
   /* ---------- الشباك قبل ما نعرف شو الورقة ---------- */
@@ -71,20 +111,21 @@ window.SLIP = (() => {
     off: ['صورة الوصل', 'صورة الوصل مطفية بهالموبايل.', 'بتشغّلها من هون، أو من الإعدادات.', '<button class="btn p" style="width:100%;margin-top:12px" data-a="ph" data-v="on">شغّلها وافتح الصورة</button>'],
     ro: ['صورة الوصل', 'هالموبايل بيشوف بس، وما بيسجّل.', 'صاحب التطبيق بيسمحله يسجّل من «إخواتي».', '']
   };
-  const formOf = F => { const x = MSG[F.m || P?.st] || MSG.none; return { title: x[0], nofoot: 1, body: `<p class="lead" style="margin-top:8px" role="status">${x[1]}</p><p class="sub">${x[2]}</p>${x[3]}` }; };
+  const formOf = F => { if (TB.includes(F.m) && P?.out?.perms) return tabForm(F); const x = MSG[F.m || P?.st] || MSG.none; return { title: x[0], nofoot: 1, body: `<p class="lead" style="margin-top:8px" role="status">${x[1]}</p><p class="sub">${x[2]}</p>${x[3]}` }; };
 
   /* ---------- فوق الخانات ---------- */
   const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.500h3.200L9 6h6l1.800 2.500H20V19H4z"/><circle cx="12" cy="13.200" r="3.400"/></svg>';
   const B = (v, t) => `<button class="chip" data-a="ph" data-v="${v}">${t}</button>`;
   function put() { // بعد كل رسم للشباك
-    const F = A?.form, sh = A?.sh; if (!F || !on() || sh.hidden) return; const mv = F.kind === 'move' && !F.id && !F.to;
-    if (!(P && !F.m && (F.kind === 'ph' || (mv && F.ph)))) { if (mv && A.can()) sh.querySelector('.shb').insertAdjacentHTML('afterbegin', `<div class="phn">${`<button class="chip" data-a="ph" data-v="pick">${CAM}صورة الوصل</button>`}${P || last ? B('last', 'آخر صورة') : ''}</div>`); return; }
+    const F = A?.form, sh = A?.sh; if (!F || !on() || sh.hidden) return; const mv = F.kind === 'move' && !F.id && !F.to, sp = F.kind === 'shape' && F.ph, tb = F.kind === 'ph' && TB.includes(F.m);
+    if (!(P && (!F.m || tb) && (F.kind === 'ph' || sp || (mv && F.ph)))) { if ((mv || (F.kind === 'shape' && !F.id && !F.cs.length)) && A.can()) sh.querySelector('.shb').insertAdjacentHTML('afterbegin', `<div class="phn">${`<button class="chip" data-a="ph" data-v="pick">${CAM}صورة الوصل</button>`}${P || last ? B('last', 'آخر صورة') : ''}</div>`); return; }
     const ty = !!A.pad(), top = sh.querySelector('.sht'), bar = document.createElement('div'); bar.className = 'phb';
     if (P.hide) { bar.innerHTML = B('show', 'بيّن الصورة') + B('del', 'احذف الصورة'); top.after(bar); }
     else {
-      const v = view(); v.style.height = Math.round(ty ? Math.max(104, Math.min(innerHeight * .4, innerHeight * .94 - A.padH() - 170)) : Math.max(150, Math.min(innerHeight * .32, 400))) + 'px'; top.after(v);
-      if (ty) look(A.pad() === 'doc' ? 'no' : A.pad() === 'kg' ? 'kg' : 'all'); else { bar.innerHTML = B('kg', 'الوزن') + B('all', 'كاملة') + B('hide', 'خبّيها') + B('del', 'احذفها'); v.after(bar); look(P.k); }
+      const v = view(); v.style.height = Math.round(ty ? Math.max(104, Math.min(innerHeight * .4, innerHeight * .94 - A.padH() - 170)) : Math.max(150, Math.min(innerHeight * (sp ? .36 : .32), 400))) + 'px'; top.after(v);
+      if (ty) look(A.pad() === 'doc' ? 'no' : A.pad() === 'kg' || sp ? 'kg' : 'all'); else { bar.innerHTML = B('kg', sp ? 'الألوان' : 'الوزن') + B('all', 'كاملة') + B('hide', 'خبّيها') + B('del', 'احذفها'); v.after(bar); look(P.k); }
     }
+    if (sp) { sh.querySelector('.rem')?.style.setProperty('position', 'static'); [...sh.querySelectorAll('.cc')].forEach((c, i) => { const x = F.cs[i]; if (x && !x.nc && F.qc?.[x.u] === x.n) c.querySelector('.r b').classList.add('phq'); }); for (const k in F.q || {}) if (F[k] === F.q[k]) $('l_' + k)?.classList.add('phq'); if (!ty) { const s = document.createElement('p'); s.className = 'phs'; s.innerHTML = saySplit(F); bar.after(s); } return; }
     if (!mv) return; for (const k in F.q || {}) if (F[k] === F.q[k]) $('l_' + k)?.classList.add('phq');
     const t = say(F); if (!ty && t) { const s = document.createElement('p'); s.className = 'phs'; s.innerHTML = t; bar.after(s); } brief(F);
   }
@@ -117,8 +158,8 @@ window.SLIP = (() => {
   }
   function look(k, again) {
     if (!P || !box) return; const W = box.clientWidth, H = box.clientHeight, o = P.out || {}; P.k = k; if (!W) return; if (P.keep[k] && !again) { [P.s, P.x, P.y] = P.keep[k]; return fit(); }
-    let b = [0, 0, 1]; if (k === 'kg') b = o.kind === 'yarn' ? [0, .08, 1] : o.at ? [Math.max(0, o.at[0] - .3), Math.max(0, o.at[1] - .06), Math.min(1, o.at[0] + .3)] : o.nb ? [0, Math.max(0, o.nb[1] - .02), 1] : [0, .1, 1]; if (k === 'no') b = o.nb ? [Math.max(0, o.nb[0] - .12), Math.max(0, o.nb[1] - .05), Math.min(1, o.nb[2] + .12)] : [0, 0, 1];
-    P.s = W / (P.w * (b[2] - b[0])); P.x = -b[0] * P.w * P.s; P.y = -b[1] * P.h * P.s; fit();
+    let b = [0, 0, 1]; if (k === 'kg') b = o.kind === 'split' ? [Math.max(0, o.view[0] - .01), Math.max(0, o.top), Math.min(1, o.view[1] + .01)] : o.kind === 'yarn' ? [0, .08, 1] : o.at ? [Math.max(0, o.at[0] - .3), Math.max(0, o.at[1] - .06), Math.min(1, o.at[0] + .3)] : o.nb ? [0, Math.max(0, o.nb[1] - .02), 1] : [0, .1, 1]; if (k === 'no') b = o.nb ? [Math.max(0, o.nb[0] - .12), Math.max(0, o.nb[1] - .05), Math.min(1, o.nb[2] + .12)] : [0, 0, 1];
+    P.s = W / (P.w * (b[2] - b[0])); if (o.kind === 'split' && k === 'kg') P.s = Math.min(P.s, Math.max(H / (P.h * (1 - b[1])), P.s * .72)); P.x = W - b[2] * P.w * P.s; P.y = -b[1] * P.h * P.s; fit();
   }
   function fit() { const W = box.clientWidth, H = box.clientHeight, w = P.w * P.s, h = P.h * P.s; P.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, P.x)); P.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, P.y)); const i = box.firstChild; i.style.width = P.w + 'px'; i.style.transform = `translate(${P.x}px,${P.y}px) scale(${P.s})`; }
   addEventListener('resize', () => { if (P && box?.isConnected) A.sheet(); });
@@ -132,9 +173,9 @@ window.SLIP = (() => {
   const cached = () => store(c => c.match('photo')).then(async r => { if (!r) return null; const at = +r.headers.get('x-at') || Date.now(); if (Date.now() - at > DAY) { store(c => c.delete('photo')); return null; } return r.blob(); }).catch(() => null);
   const again = async () => { const b = await cached(); b ? open(b, true) : A.openSheet({ kind: 'ph', m: 'lost' }); };
   function act(v) {
-    if (v === 'pick') return pick(); if (v === 'S' || v === 'R') return start(v); if (v === 'on') { flip('fy-ph'); return A.closeThen(again); }
-    if (v === 'last') { if (!P) return again(); if (P.st === 'ok') return start(P.out.kind === 'yarn' ? 'S' : 'R'); A.form = { kind: 'ph' }; return A.sheet(); }
-    if (v === 'del') { drop(); const F = A.form; if (F.kind === 'ph') return A.closeTo(0); delete F.ph; F.phx = 1; return A.sheet(); }
+    if (v === 'pick') return pick(); if (v === 'S' || v === 'R') return start(v); if (/^t\d+$/.test(v)) return split(+v.slice(1)); if (/^p\d+$/.test(v)) return split(P.at, +v.slice(1)); if (/^o\d+$/.test(v)) return A.closeThen(() => A.go('p', +v.slice(1))); if (v === 'on') { flip('fy-ph'); return A.closeThen(again); }
+    if (v === 'last') { if (!P) return again(); if (P.st === 'ok') return start(KO()); A.form = { kind: 'ph' }; return A.sheet(); }
+    if (v === 'del') { drop(); const F = A.form; if (F.kind === 'ph') return A.closeTo(0); delete F.ph; F.phx = 1; delete F.qc; return A.sheet(); }
     if (v === 'hide' || v === 'show') { P.hide = v === 'hide'; return A.sheet(); } if (v === 'more') { A.form.phx = 1; return A.sheet(); } look(v, true);
   }
 
@@ -157,5 +198,5 @@ window.SLIP = (() => {
   }
   const row = (k, t, s) => `<button class="mv" data-a="phsw" data-v="${k}" role="switch" aria-checked="${get(k)}"><span><b>${t}</b><small>${s}</small></span><i class="swt"></i></button>`;
   const rows = () => `<div class="fd"><span class="lb">على هالموبايل</span><div class="grp">${row('fy-ph', 'صورة الوصل', 'مشاركة من الواتس، وبتضل فوق الخانات')}${row('fy-paste', 'زر «لصق» بلوحة الأرقام', 'للرقم اللي نسخته')}</div></div>`;
-  return { boot, put, act, drop, form: formOf, rows, flip, pasteOn, clean, get P() { return P; } };
+  return { boot, put, act, drop, shaped, form: formOf, rows, flip, pasteOn, clean, get P() { return P; } };
 })();
