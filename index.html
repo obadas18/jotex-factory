@@ -259,11 +259,11 @@ div.pht{flex:none;overflow:auto;white-space:pre-wrap;padding:12px 20px;backgroun
 #toast{transition:translate .25s var(--ez),opacity .2s,display .25s allow-discrete}#toast[hidden]{translate:0 14px;opacity:0}@starting-style{#toast:not([hidden]){translate:0 14px;opacity:0}}
 @media(min-width:700px){#sh{transition:translate .22s var(--ez),opacity .2s,display .22s allow-discrete}#sh[hidden]{translate:0 24px;opacity:0}@starting-style{#sh:not([hidden]){translate:0 24px;opacity:0}}}
 /* الفتح والتسكير: واحد بكل التطبيق */
-.fold{position:relative}.fb{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .28s var(--ez),opacity .22s,visibility 0s .28s}.fold[data-on="1"]>.fb{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .28s var(--ez),opacity .28s .04s,visibility 0s}.fb>div{min-height:0;min-width:0;overflow:hidden}
+.fold{position:relative}.fdb{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .28s var(--ez),opacity .22s,visibility 0s .28s}.fold[data-on="1"]>.fdb{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .28s var(--ez),opacity .28s .04s,visibility 0s}.fdb>div{min-height:0;min-width:0;overflow:hidden}
 .fv{flex:none;color:var(--ac);transition:transform .28s var(--ez)}[aria-expanded=true] .fv{transform:rotate(180deg)}
 .fold::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--ac);opacity:0;pointer-events:none;transition:opacity .28s}.fold.lit::before{animation:lit .68s ease-out}@keyframes lit{0%{opacity:0}30%{opacity:.16}100%{opacity:0}}
-.fcd{margin-top:8px;max-width:640px;background:var(--kd);border-radius:16px}.fh{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;text-align:start}.fh>span{flex:1;min-width:0}.fh b{font-size:16px;font-weight:700}.fh>span>b{display:block;line-height:1.45}.fh small{display:block;font-size:13.5px;line-height:1.5;color:var(--mut)}.fh .fs{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s var(--ez),opacity .2s}.fh .fs>span{min-height:0;overflow:hidden}.fh .fs b{font-size:14px;color:var(--ink2);margin-inline-end:6px}[aria-expanded=true] .fs{grid-template-rows:0fr;opacity:0}.fh:active>span{opacity:.6}
-.fcd>.fb>div{padding-inline:14px}.fcd>.fb>div::after{content:"";display:block;height:12px}.k .fcd :is(.wr,.grp){background:none;box-shadow:none;border-radius:0;padding:0}.fcd .rg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;overflow:visible}.fcd .rg .chip{flex:1 0 auto;justify-content:center;padding:0 9px;font-size:14px;white-space:nowrap}.fcd .n2{grid-template-columns:1fr 1fr;gap:12px}.fcd .n2 b{white-space:nowrap}.fcd .wr>div:last-child{border-bottom:0}.fcd .eq dl>div:last-child{padding-bottom:0}
+.fcd{margin-top:8px;max-width:640px;background:var(--kd);border-radius:16px}.fdh{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;text-align:start}.fdh>span{flex:1;min-width:0}.fdh b{font-size:16px;font-weight:700}.fdh>span>b{display:block;line-height:1.45}.fdh small{display:block;font-size:13.5px;line-height:1.5;color:var(--mut)}.fdh .fds{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s var(--ez),opacity .2s}.fdh .fds>span{min-height:0;overflow:hidden}.fdh .fds b{font-size:14px;color:var(--ink2);margin-inline-end:6px}[aria-expanded=true] .fds{grid-template-rows:0fr;opacity:0}.fdh:active>span{opacity:.6}
+.fcd>.fdb>div{padding-inline:14px}.fcd>.fdb>div::after{content:"";display:block;height:12px}.k .fcd :is(.wr,.grp){background:none;box-shadow:none;border-radius:0;padding:0}.fcd .rg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;overflow:visible}.fcd .rg .chip{flex:1 0 auto;justify-content:center;padding:0 9px;font-size:14px;white-space:nowrap}.fcd .n2{grid-template-columns:1fr 1fr;gap:12px}.fcd .n2 b{white-space:nowrap}.fcd .wr>div:last-child{border-bottom:0}.fcd .eq dl>div:last-child{padding-bottom:0}
 .hd .r .fv{align-self:center;margin-inline-start:6px}.hd .r>strong{margin-inline-start:auto}.hd .r>small{margin-inline-start:auto}.fvb{gap:4px}.fracs .frac b{min-width:72px;text-align:end}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 /* القفل */
@@ -307,11 +307,11 @@ div.pht{flex:none;overflow:auto;white-space:pre-wrap;padding:12px 20px;backgroun
 <div id="sh" role="dialog" aria-modal="true" aria-labelledby="sht" tabindex="-1" hidden></div>
 <div id="pad" role="group" aria-label="لوحة الأرقام" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="logic.js?v30"></script>
-<script src="figures.js?v30"></script>
-<script src="outbox.js?v30"></script>
-<script src="link.js?v30"></script>
-<script src="gate.js?v30"></script>
-<script src="photo.js?v30"></script>
+<script src="logic.js?v31"></script>
+<script src="figures.js?v31"></script>
+<script src="outbox.js?v31"></script>
+<script src="link.js?v31"></script>
+<script src="gate.js?v31"></script>
+<script src="photo.js?v31"></script>
 </body>
 </html>

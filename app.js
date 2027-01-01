@@ -270,7 +270,7 @@ function stmt(f, t, dir = '') {
   // مو محسوبين: skip فوق لحالهن، والأقدم من بداية الحساب ورا كبسة
   const X = db.M.filter(m => off(m) && !m.buy && (!dir ? 'SRYT' : dir === 'in' ? 'S' : 'RY').includes(m.k) && (!f || m.f === f || m.tf === f) && (!t || (m.k === 'T' ? m.lines.some(l => l.t === t) : partOf(m, t) !== null)) && (!d1 || m.d >= d1) && (!d2 || m.d <= d2)).sort(byTime).reverse(), nc = X.filter(m => !old(m)), od = X.filter(old);
   const ncs = nc.length ? `<div class="sec"><h2>مو محسوبين ببرنامج الحسابات</h2><span>${nc.length === 1 ? 'حركة وحدة' : nc.length === 2 ? 'حركتين' : `${N(nc.length)} ${nc.length < 11 ? 'حركات' : 'حركة'}`}</span></div><div class="grp">${nc.map(m => offRow(m, f)).join('')}</div>${t ? '' : '<p class="sub" style="margin:8px 4px 0">ما بيغيّروا الرصيد.</p>'}<div class="sec"><h2>الحركات</h2></div>` : '';
-  const ods = od.length ? fcard('old', ui.old, `حركات قبل ${dm(db.from)}`, `<small>${mvN(od.length)}، للعرض بس</small>`, () => `<div class="grp">${od.map(m => offRow(m, f)).join('')}</div>`) : '';
+  const ods = od.length ? fcard('old', ui.old, `حركات قبل ${dm(db.from)}`, `<small>${N(od.length)} ${od.length % 100 > 2 && od.length % 100 < 11 ? "حركات" : "حركة"}، للعرض بس</small>`, () => `<div class="grp">${od.map(m => offRow(m, f)).join('')}</div>`) : '';
   if (!L.length) return head + `<p class="empty">${db.M.some(m => !f || m.f === f) ? X.length ? 'ما في حركات محسوبة بالرصيد.' : 'ما في حركات بهالفترة.' : 'لسا ما في حركات. ابدأ بخيط داخل.'}</p>${ncs}${ods}`;
   const sum = L.map(x => `<div class="sm"><p>${many || !f || x.t.del ? `<i class="dot" style="--c:${col(x.t.id)}"></i>${esc(x.t.n)}${x.t.del ? '، محذوف' : ''}` : 'المجموع'}</p>${d1 || x.open ? `<span class="op">${x.op ? 'رصيد البداية' : `الرصيد قبل${d1 ? ` ${dm(d1)}` : ''}`} ${B(x.open)}</span>` : ''}<span class="n3"><span>داخل<b>${SG(x.inn)}</b></span><span>خارج<b>${N(x.out)}</b></span><span>الرصيد<b>${B(x.close)}</b></span></span>${x.adj ? `<span class="op">الترصيد ${x.adj > 0 ? `<span class="gx">زاد ${N(x.adj)}</span>` : `نزّل ${N(-x.adj)}`}</span>` : ''}</div>`).join('');
   if (dir) {
@@ -466,7 +466,7 @@ function dyeDates() {
   const row = (n, A, B) => `<div><div class="r"><b>${n}</b></div><div class="n3 n2"><span>خام راح<b>${N(add(A, 'kg'))}</b><small>${A.length ? perms(A.length) : 'ولا إذن'}</small></span><span>جاهز وصل<b>${N(add(B, 'k'))}</b><small>${add(B, 'n') ? rolls(add(B, 'n')) : 'ولا توب'}</small></span></div></div>`;
   const H = one ? [] : [...db.H.map(h => h.id), 0].filter(h => raw.some(x => x.h === h) || rd.some(x => x.h === h)), f = l => one ? l.filter(x => x.h === one) : l;
   const R0 = f(raw).filter(x => one || !x.mv), D0 = f(rd);
-  return fcard('ho', ui.ho, 'خام وجاهز بالتاريخ', `<small class="fs"><span>${on === 'r' ? when(a, z) : RNG[on]}، خام <b>${N(add(R0, 'kg'))}</b> جاهز <b>${N(add(D0, 'k'))}</b></span></small>`, () => `${rngBar('hg', on, 'h1', 'h2')}
+  return fcard('ho', ui.ho, 'خام وجاهز بالتاريخ', `<small class="fds"><span>${on === 'r' ? when(a, z) : RNG[on]}، خام <b>${N(add(R0, 'kg'))}</b> جاهز <b>${N(add(D0, 'k'))}</b></span></small>`, () => `${rngBar('hg', on, 'h1', 'h2')}
 <div class="wr">${row(`${one ? esc(hn(one)) + '، ' : ''}${when(a, z)}`, R0, D0)}${H.length > 1 ? H.map(h => row(esc(hn(h)), raw.filter(x => x.h === h), rd.filter(x => x.h === h))).join('') : ''}${bk.length ? `<div class="r"><b>خام طلع بلا صبغ</b><strong>${N(add(bk, 'kg'))}</strong></div>` : ''}${fx.length ? `<div class="r"><b>جاهز رجع للتصليح</b><strong>${N(add(fx, 'kg'))}</strong></div>` : ''}${on === 'all' ? `<div class="sub">من ${dm(DS())} لهلق.</div>` : since(a, z)}</div>`);
 }
 // الخام اللي لسا بالمصابغ حسب نوعه، ومجموعه هو نفسه «الباقي». إذن من خيطين بيتقسم على وزنهن
@@ -804,16 +804,16 @@ let dir = 'o'; // من وين داخلة الشاشة: f قدّام، b رجوع
 /* قسم بينفتح وبيتسكّر: كبسة على راسه، والسهم بيلف، وبيضوي وبيهدا. نفس الشي بكل التطبيق.
    g: مجموعة بينفتح منها واحد بس. الجوّا بينرسم لما ينفتح، وبيضل لحد ما تخلص حركة التسكير */
 const DNV = '<svg class="fv" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-const sect = (k, on, head, body, c = '', g = '') => `<div class="fold ${c}" data-f="${k}" data-g="${g}" data-on="${on ? 1 : 0}">${head}<div class="fb"${on ? '' : ' inert'}><div>${on ? body() : ''}</div></div></div>`;
-const fcard = (k, on, t, sm, body) => sect(k, on, `<button class="fh" data-a="${k}" aria-expanded="${!!on}"><span><b>${t}</b>${sm}</span>${DNV}</button>`, body, 'fcd');
+const sect = (k, on, head, body, c = '', g = '') => `<div class="fold ${c}" data-f="${k}" data-g="${g}" data-on="${on ? 1 : 0}">${head}<div class="fdb"${on ? '' : ' inert'}><div>${on ? body() : ''}</div></div></div>`;
+const fcard = (k, on, t, sm, body) => sect(k, on, `<button class="fdh" data-a="${k}" aria-expanded="${!!on}"><span><b>${t}</b>${sm}</span>${DNV}</button>`, body, 'fcd');
 function flip(k, set, render = draw) {
-  const q = k => document.querySelector(`.fold[data-f="${k}"]`), body = e => e.querySelector(':scope>.fb>div'), put = (e, on) => { e.dataset.on = on ? 1 : 0; e.firstElementChild.setAttribute('aria-expanded', !!on); e.querySelector(':scope>.fb').inert = !on; };
+  const q = k => document.querySelector(`.fold[data-f="${k}"]`), body = e => e.querySelector(':scope>.fdb>div'), put = (e, on) => { e.dataset.on = on ? 1 : 0; e.firstElementChild.setAttribute('aria-expanded', !!on); e.querySelector(':scope>.fdb').inert = !on; };
   let e = q(k); if (!e) { set(); return render(); } const open = e.dataset.on !== '1', foc = e.contains(document.activeElement); set();
   if (open) {
-    const was = e.dataset.g ? [...document.querySelectorAll(`.fold[data-g="${e.dataset.g}"][data-on="1"]`)].map(x => [x.dataset.f, body(x).innerHTML]) : [], h = e.querySelector(':scope>.fb').offsetHeight;
+    const was = e.dataset.g ? [...document.querySelectorAll(`.fold[data-g="${e.dataset.g}"][data-on="1"]`)].map(x => [x.dataset.f, body(x).innerHTML]) : [], h = e.querySelector(':scope>.fdb').offsetHeight;
     render(); e = q(k); if (!e) return; if (still.matches) { if (foc) e.firstElementChild.focus({ preventScroll: true }); return; }
     const old = was.map(([f, h]) => { const x = q(f); if (x) { body(x).innerHTML = h; put(x, 1); } return x; }).filter(Boolean);
-    const F = [e, ...old].map(x => x.querySelector(':scope>.fb')); F.forEach(x => x.style.transition = 'none'); put(e, 0); void e.offsetHeight; if (h) { F[0].style.gridTemplateRows = `${h / body(e).scrollHeight}fr`; F[0].style.opacity = 1; } void e.offsetHeight; F.forEach(x => x.removeAttribute('style'));
+    const F = [e, ...old].map(x => x.querySelector(':scope>.fdb')); F.forEach(x => x.style.transition = 'none'); put(e, 0); void e.offsetHeight; if (h) { F[0].style.gridTemplateRows = `${h / body(e).scrollHeight}fr`; F[0].style.opacity = 1; } void e.offsetHeight; F.forEach(x => x.removeAttribute('style'));
     put(e, 1); old.forEach(x => put(x, 0)); e.classList.add('lit'); setTimeout(() => e.classList.remove('lit'), 700); if (foc) e.firstElementChild.focus({ preventScroll: true });
   } else { e.classList.remove('lit'); put(e, 0); }
 }
