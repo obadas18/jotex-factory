@@ -1127,5 +1127,5 @@ LN?.run({ busy: () => !!form, draw: () => form ? form.kind === 'xl' && sheet() :
   db.Z ||= []; db.CX ||= []; db.W ||= []; db.J ||= []; db.U ||= o.U; LN.prep(link(db), f.src, o.next); layAll(db); ds0 = ''; if (undo) { undo = null; toast.hidden = true; } if (!form) draw();
 } });
 // صورة الوصل (photo.js): بتعبّي خانات شباك التسجيل بس، والحفظ من save() متل دايماً
-window.SLIP?.boot({ get form() { return form; }, set form(x) { form = x; }, get db() { return db; }, sh, pad: () => pk?.k, padH: () => pad.offsetHeight, openSheet, sheet, drawPad, closeTo, closeThen, newMove, ago, near, esc, fn, tn, pn, hn, rn, N, dn, frm, shapeOf, sheetC, waits: no => permits(db).filter(p => !no || String(p.m.doc || '').split('+').includes(no)), msg: r => (m => m.J ? jdoc(m) : m.doc || '')(PM(r).m), dh, go, can: () => !deny({ dataset: { a: 'new' } }) });
+window.SLIP?.boot({ HF, get form() { return form; }, set form(x) { form = x; }, get db() { return db; }, sh, pad: () => pk?.k, padH: () => pad.offsetHeight, openSheet, sheet, drawPad, closeTo, closeThen, newMove, ago, near, esc, fn, tn, pn, hn, rn, N, dn, frm, shapeOf, sheetC, waits: no => permits(db).filter(p => !no || String(p.m.doc || '').split('+').includes(no)), msg: r => (m => m.J ? jdoc(m) : m.doc || '')(PM(r).m), dh, go, can: () => !deny({ dataset: { a: 'new' } }) });
 }
